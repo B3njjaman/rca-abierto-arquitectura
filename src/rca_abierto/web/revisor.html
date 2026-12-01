@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisión de lectura · rca-abierto</title>
+<style>
+:root{--bg:#eef1f3;--surface:#fff;--surface-2:#f6f8f9;--fg:#1b2428;--muted:#5b686e;--line:#d5dcdf;--line-2:#e7ecee;
+ --accent:#0f6e6a;--accent-fg:#fff;--accent-soft:rgb(15 110 106 / .1);
+ --warn:#9a5b00;--warn-bg:#fff4e0;--warn-line:#e3a948;--bad:#b3261e;--bad-bg:#fbe5e3;--ok:#1c6b3a;--ok-bg:#dff0e4;
+ --chip:#e9eef0;--code:#5b4a8a;--caja:#6a4c93;--caja-bg:#f7f3fc;--caja-borde:#ded4ec;--lienzo:#cfd6da;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1415;--surface:#171f21;--surface-2:#1c2527;--fg:#e5ecee;--muted:#9bacb1;--line:#2d393c;--line-2:#222c2e;
+ --accent:#4fc3bb;--accent-fg:#06201e;--accent-soft:rgb(79 195 187 / .13);
+ --warn:#f0c36a;--warn-bg:#372c12;--warn-line:#8a6a2a;--bad:#ff8a80;--bad-bg:#3a1f1d;--ok:#7fd69a;--ok-bg:#1b3123;
+ --chip:#243033;--code:#c3a8ea;--caja:#c3a8ea;--caja-bg:#1d1a25;--caja-borde:#3a3349;--lienzo:#080b0c;color-scheme:dark}}
+:root{--escala-texto:1;--ancho-lateral:264px;--ancho-texto:clamp(380px,36vw,760px)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Segoe UI",sans-serif;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:3px 10px;cursor:pointer;line-height:1.4}
+button:hover{border-color:var(--accent)}
+button.primario,button.activo{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.mal{color:var(--bad)}
+button.icono{min-width:30px;padding:3px 6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+kbd{font:11px ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.75;margin-left:4px}
+a{color:var(--accent)}
+.stat{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat b{color:var(--fg)}
+.relleno{flex:1 1 auto}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.valor{min-width:5ch;text-align:center}
+
+/* ---- barra superior ---- */
+header.barra{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);min-width:0}
+header.barra button{white-space:nowrap;flex:0 0 auto}
+.marca{display:flex;flex-direction:column;min-width:80px;flex:1 1 auto;max-width:34vw}
+.marca .producto{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.marca .doc{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avance{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.riel{width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.llenado{height:100%;width:0;background:var(--ok);transition:width .25s}
+.indicadores{display:flex;gap:6px;flex-wrap:nowrap}
+button.indicador{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+button.indicador.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+button.indicador.ok{border-color:var(--ok);color:var(--ok)}
+button.indicador.bad{border-color:var(--bad);color:var(--bad)}
+button.cierre-abierta{border-color:var(--ok);color:var(--ok)}
+
+/* ---- zona de trabajo: lateral | página | divisor | texto ---- */
+.trabajo{display:grid;grid-template-columns:var(--ancho-lateral) minmax(0,1fr) 7px var(--ancho-texto);min-height:0;min-width:0}
+body.sin-lateral .trabajo{grid-template-columns:0 minmax(0,1fr) 7px var(--ancho-texto)}
+body.sin-lateral .lateral{visibility:hidden}
+.trabajo>*{min-height:0;min-width:0}
+.herramientas{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface);min-height:42px;flex-wrap:wrap}
+.herramientas input[type=number]{width:4.2em;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:center}
+
+.lateral{display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);overflow:hidden}
+.pestanas{display:flex;border-bottom:1px solid var(--line)}
+.pestanas button{flex:1;border:0;border-radius:0;padding:9px 4px;background:transparent;color:var(--muted);border-bottom:2px solid transparent;font-weight:600}
+.pestanas button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.cuenta{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warn-bg);color:var(--warn);font-size:11px;margin-left:3px}
+.cuenta:empty{display:none}
+.lateral-cuerpo{flex:1;overflow:auto;padding:6px 0 16px}
+ul{list-style:none;margin:0;padding:0}
+ul.lista-paginas{display:grid}
+button.fila-pagina{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;border:0;border-radius:0;padding:6px 10px 6px 8px;background:transparent;text-align:left;border-left:3px solid transparent}
+button.fila-pagina:hover{background:var(--surface-2)}
+button.fila-pagina.actual{background:var(--accent-soft);border-left-color:var(--accent)}
+.fila-pagina .num{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+.fila-pagina.revisada .num{color:var(--ok)}
+.fila-pagina .sec{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila-pagina .iconos{display:flex;gap:4px;font-size:11px;font-variant-numeric:tabular-nums}
+.ic{padding:0 5px;border-radius:9px;white-space:nowrap}
+.ic.ok{color:var(--ok)}
+.ic.warn{background:var(--warn-bg);color:var(--warn)}
+.ic.bad{background:var(--bad-bg);color:var(--bad)}
+.ic.code{color:var(--code)}
+.grupo{margin:4px 0 10px}
+.grupo>h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:8px 12px 2px;display:flex;gap:6px;align-items:baseline}
+.grupo>h3 .stat{text-transform:none;letter-spacing:0;margin-left:auto;font-weight:400;font-size:12px}
+.grupo>p{margin:0 12px 6px;font-size:12px;color:var(--muted)}
+details.subgrupo>summary{cursor:pointer;padding:5px 12px;font-weight:600;font-size:13px;list-style-position:inside}
+details.subgrupo>summary .stat{font-weight:400}
+button.item{display:grid;grid-template-columns:16px minmax(0,1fr);gap:2px 6px;width:100%;border:0;border-radius:0;background:transparent;text-align:left;padding:6px 12px 6px 10px;border-left:3px solid transparent}
+button.item:hover{background:var(--surface-2)}
+button.item.actual{background:var(--accent-soft);border-left-color:var(--accent)}
+button.item .punto{grid-row:1/3;font-size:12px;line-height:1.6;color:var(--warn)}
+button.item.hecho .punto{color:var(--ok)}
+button.item .que{font-size:12px;color:var(--muted)}
+button.item .que b{color:var(--fg);font-weight:600}
+button.item .det{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+button.item.hecho .det{color:var(--muted)}
+.vacio{padding:6px 12px;font-size:13px;color:var(--muted)}
+.filtro{display:flex;gap:6px;align-items:center;padding:4px 12px 2px;font-size:13px;color:var(--muted)}
+
+/* ---- visor de la página ---- */
+.visor{display:flex;flex-direction:column;background:var(--lienzo)}
+.leyenda{display:flex;gap:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1.5px solid rgb(var(--c));background:rgb(var(--c) / .15)}
+.lienzo{position:relative;flex:1;overflow:auto;padding:16px;cursor:grab;overscroll-behavior:contain}
+.lienzo.arrastrando{cursor:grabbing;user-select:none}
+.hoja{position:relative;margin:0 auto;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .25),0 6px 24px rgb(0 0 0 / .15);width:600px}
+.hoja img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.capa{position:absolute;inset:0}
+/* Cajas sobre la página: siempre sobre papel blanco, así que sus colores no cambian en modo oscuro. */
+.caja{--c:15 110 106;position:absolute;border-radius:2px;cursor:pointer;outline-offset:2px;transition:background-color .12s,box-shadow .12s}
+.caja.unida{--c:106 76 147}
+.caja.quitada{--c:105 114 118}
+.caja.timbre{--c:106 76 147}
+.caja.duda{--c:205 125 0}
+.caja.marcada{--c:179 38 30}
+.capa.todas .caja{outline:1px solid rgb(var(--c) / .5);background:rgb(var(--c) / .04)}
+.capa.todas .caja.quitada{outline-style:dashed;background:repeating-linear-gradient(135deg,rgb(var(--c) / .12) 0 3px,transparent 3px 7px)}
+.capa.todas .caja.duda,.capa.todas .caja.marcada{outline-width:2px;background:rgb(var(--c) / .1)}
+.caja.hover{outline:2px solid rgb(var(--c) / .85)!important;background:rgb(var(--c) / .14)!important}
+.caja.sel{outline:2px solid rgb(var(--c))!important;background:rgb(var(--c) / .2)!important;box-shadow:0 0 0 5px rgb(var(--c) / .22)}
+.aviso-hoja{margin:0 auto 10px;max-width:640px}
+
+/* ---- divisor arrastrable ---- */
+.divisor{cursor:col-resize;touch-action:none;position:relative;background:var(--surface)}
+.divisor::before{content:"";position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--line)}
+.divisor:hover::before,.divisor:focus-visible::before,.divisor.arrastrando::before{background:var(--accent);width:3px;left:2px}
+
+/* ---- panel de texto ---- */
+.panel-texto{display:flex;flex-direction:column;background:var(--bg)}
+.ruta-pagina{padding:6px 12px;border-bottom:1px solid var(--line-2);background:var(--surface);overflow-wrap:anywhere}
+.ruta-pagina:empty{display:none}
+.ruta-pagina b{color:var(--caja)}
+.texto-cuerpo{flex:1;overflow:auto;padding:10px 12px 24px}
+.pie-texto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.pie-texto label{display:flex;gap:6px;align-items:center;font-weight:600}
+.pie-texto .warn{color:var(--warn)}
+.lista{font-size:calc(15px * var(--escala-texto));overflow-wrap:anywhere;display:grid;gap:8px}
+.lista ul{display:grid;gap:8px}
+.lista .id{font-size:.78em}
+.lista .etq,.lista .stat{font-size:.86em}
+.lista .corr{font-size:.92em}
+li.bloque,li.quitado,li.continua{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0;scroll-margin:40px}
+li.quitado,li.continua{background:var(--chip);color:var(--muted)}
+li.bloque,li.quitado,li.continua,li.timbre{cursor:pointer}
+li.duda{border-color:var(--warn-line);background:var(--warn-bg)}
+li.marcado{border-color:var(--bad)}
+li.hover{border-color:var(--accent)}
+li.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.id{font:12px ui-monospace,Consolas,monospace;color:var(--muted);margin-right:6px}
+.texto{overflow-wrap:anywhere;line-height:1.55}
+.remision{color:var(--muted);background:var(--chip);border-radius:3px;padding:0 2px}
+.remision::before{content:"Remisión";font:600 10px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-right:4px;padding:0 3px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+.fila{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+/* Marcar o comentar aparece en el párrafo elegido o bajo el puntero: el resto se lee sin ruido. */
+.lista .acciones{display:none}
+.lista li:is(:hover,:focus-within,.sel)>div>.acciones,.lista .acciones.fija{display:flex}
+@media (hover:none){.lista .acciones{display:flex}}
+.etq{font-size:13px;color:var(--warn);margin-top:4px}
+.corr{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:14px;cursor:auto}
+.corr .tipo{color:var(--bad);font-weight:600}
+.diag{background:var(--chip);border-radius:6px;padding:8px 10px;margin-top:6px}
+.diag .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nueva{display:grid;gap:6px;margin-top:8px}
+.comentario{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
+button.chip{border-color:var(--bad);color:var(--bad);font-size:13px;text-align:left}
+.casilla{color:var(--ok)}
+.aviso{background:var(--bad-bg);color:var(--bad);padding:6px 10px;border-radius:6px}
+#aviso-global{position:fixed;left:16px;right:16px;bottom:64px;z-index:20;max-width:560px;margin:0 auto;box-shadow:0 6px 20px rgb(0 0 0 / .2)}
+#aviso-global.info{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+li.fila-tabla{border-left:3px solid var(--accent);padding:2px 0 2px 8px;min-width:0}
+li.fila-tabla>.stat{display:block;margin:0 0 4px}
+ul.celdas{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-flow:row dense;gap:6px}
+li.timbre{padding:8px 10px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:6px;min-width:0}
+li.timbre.hecho{border-color:var(--ok);background:var(--surface)}
+li.timbre img{display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px;margin:6px 0}
+li.timbre .fila input{flex:1 1 180px;min-width:0}
+/* Apartados: la ruta de la sección arriba y una caja por letra, subletra o romano (decisión 0012). */
+li.ruta-seccion{font-size:.86em;color:var(--muted);padding:2px 0 4px;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+li.ruta-seccion b{color:var(--caja)}
+li.apartado{border:1px solid var(--caja-borde);border-left:4px solid var(--caja);border-radius:8px;padding:8px 8px 8px 10px;background:var(--caja-bg);min-width:0}
+li.apartado li.apartado{background:var(--bg)}
+li.apartado>.cabeza{font-size:.86em;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
+li.apartado>.cabeza b{color:var(--caja);margin-right:4px}
+li.duda-apartado{border-color:var(--warn-line);background:var(--warn-bg)}
+ul.arbol{display:grid;gap:1px;margin:2px 0 0;font-size:13px}
+ul.arbol ul.arbol{padding-left:14px;border-left:1px solid var(--line);margin-left:6px}
+.lateral-cuerpo>ul.arbol{padding:0 10px}
+ul.arbol a{color:var(--fg);text-decoration:none}
+ul.arbol a:hover{text-decoration:underline}
+ul.arbol a b{color:var(--caja);margin-right:4px}
+ul.arbol .marca-aviso{color:var(--warn);font-size:12px;margin-left:6px}
+
+/* ---- modo Etiquetas (fase 2) ---- */
+.modos{display:inline-flex;flex:0 0 auto;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.modos[hidden],.leyenda[hidden]{display:none}
+header.barra .modos button{border:0;border-radius:0;background:var(--surface);color:var(--muted);padding:3px 12px;font-weight:600}
+header.barra .modos button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.caja.etsi{--c:28 107 58}
+.caja.etno{--c:105 114 118}
+.caja.etduda{--c:205 125 0}
+.capa.todas .caja.etduda{outline-width:2px;background:rgb(var(--c) / .1)}
+.et-chip{display:inline-block;font-size:.84em;line-height:1.5;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);overflow-wrap:anywhere}
+.et-chip.si{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.et-chip.duda,.et-chip.pendiente{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+.et-chip.no{color:var(--muted)}
+.et-chip.propuesta{border-style:dashed;background:transparent}
+.et-chip.atributo{color:var(--code);border-color:var(--caja-borde);background:var(--caja-bg)}
+.panel-et{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface-2);cursor:auto;font-size:.92em}
+.panel-et .botones{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.panel-et .que-propone{overflow-wrap:anywhere}
+.panel-et select{width:100%;max-width:100%;min-width:0;flex:1 1 220px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.panel-et button.si.activo{background:var(--ok);border-color:var(--ok);color:#fff}
+.panel-et button.duda.activo{background:var(--warn);border-color:var(--warn);color:var(--bg)}
+.panel-et button.no.activo{background:var(--muted);border-color:var(--muted);color:var(--bg)}
+.dlg-cuerpo h3{font-size:14px;margin:16px 0 4px}
+.panel-et label.completo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:900px){.panel-et button,.panel-et select{min-height:40px}.panel-et input[type=checkbox]{width:20px;height:20px}}
+
+/* ---- diálogos ---- */
+dialog{border:1px solid var(--line);border-radius:10px;padding:0;background:var(--surface);color:var(--fg);width:min(920px,94vw);box-shadow:0 20px 60px rgb(0 0 0 / .3)}
+dialog::backdrop{background:rgb(0 0 0 / .4)}
+.dlg-cabeza{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlg-cabeza h2{font-size:16px;margin:0;flex:1}
+.dlg-cuerpo{padding:14px 16px 18px;max-height:72vh;overflow:auto}
+.dlg-cuerpo ul{display:grid;gap:4px;margin:6px 0 12px;padding-left:18px;list-style:disc}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.tabla{overflow-x:auto}
+th,td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td kbd{margin:0 2px}
+.cerrada{color:var(--bad);font-weight:600}.abierta{color:var(--ok);font-weight:600}
+.revisor input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:220px}
+
+/* ---- chat de revisión: franja de abajo, plegable ---- */
+#chat{background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0 / .06);min-width:0}
+#chat .chat-barra{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;padding:7px 14px;background:var(--surface);text-align:left;font-weight:600}
+#chat .chat-barra .stat{font-weight:400;flex:1}
+#chat .chat-cuerpo{max-width:1100px;margin:0 auto;padding:0 16px 10px;display:grid;gap:8px}
+#chat[data-abierto="false"] .chat-cuerpo{display:none}
+ol.chat-mensajes{list-style:none;margin:0;padding:0 2px;display:grid;gap:8px;max-height:min(32vh,360px);overflow:auto}
+li.msj{max-width:85%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere}
+li.msj.persona{justify-self:end;background:var(--chip)}
+li.msj.haiku{justify-self:start}
+li.msj.opus{justify-self:start;border-color:var(--accent);border-width:2px}
+li.msj .quien{display:block;font-size:12px;color:var(--muted);margin-bottom:2px;white-space:normal}
+li.msj .meta{display:block;font-size:12px;color:var(--muted);margin-top:4px;white-space:normal;font-variant-numeric:tabular-nums}
+li.separador{justify-self:center;text-align:center;font-size:13px;color:var(--muted)}
+form.chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:end;margin:0}
+form.chat-form textarea{width:100%;min-height:44px;max-height:24vh;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px}
+.chat-contexto{grid-column:1/-1;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chat-contexto button{font-size:12px;padding:0 8px}
+
+/* ---- pantallas angostas: todo en una columna ---- */
+@media (max-width:1280px){.indicadores button:nth-child(2) .largo{display:none}}
+@media (max-width:900px){
+ body{display:block;height:auto;overflow:auto}
+ header.barra{flex-wrap:wrap}
+ .marca{max-width:100%;flex-basis:100%}
+ .trabajo{display:block}
+ .lateral{max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}
+ body.sin-lateral .lateral{display:none}
+ .divisor{display:none}
+ .visor{height:72vh}
+ .texto-cuerpo{overflow:visible}
+ .leyenda{display:none}
+ #chat{position:sticky;bottom:0;z-index:5}
+ ul.celdas{grid-template-columns:minmax(0,1fr)}ul.celdas>li{grid-column:auto!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<header class="barra">
+  <button type="button" class="icono" id="plegar" aria-label="Mostrar u ocultar el panel lateral" title="Panel lateral (L)" aria-pressed="true">☰</button>
+  <div class="marca"><span class="producto" id="producto">rca-abierto · revisión de lectura</span><span class="doc" id="titulo">Cargando…</span></div>
+  <div class="modos" id="modos" role="group" aria-label="Modo de revisión" hidden>
+    <button type="button" id="modo-lectura" aria-pressed="true" title="Revisar la lectura (E cambia de modo)">Lectura</button>
+    <button type="button" id="modo-etiquetas" aria-pressed="false" title="Revisar las etiquetas de cada bloque (E cambia de modo)">Etiquetas</button>
+  </div>
+  <div class="avance" title="Páginas marcadas como revisadas"><div class="riel"><div class="llenado" id="llenado"></div></div><span class="stat" id="avance-texto"></span></div>
+  <div class="indicadores" id="indicadores"></div>
+  <span class="relleno"></span>
+  <button type="button" class="primario" id="sig-duda" title="Ir a la siguiente duda por decidir (D)">Siguiente duda<kbd>D</kbd></button>
+  <button type="button" id="abrir-consumo">Consumo</button>
+  <button type="button" id="abrir-cierre">Cierre</button>
+  <button type="button" class="icono" id="abrir-atajos" aria-label="Atajos de teclado" title="Atajos de teclado (?)">?</button>
+</header>
+<div class="trabajo">
+  <nav class="lateral" id="lateral" aria-label="Navegación del documento">
+    <div class="pestanas" role="tablist">
+      <button type="button" role="tab" data-tab="paginas" id="tab-paginas" aria-controls="lateral-cuerpo">Páginas</button>
+      <button type="button" role="tab" data-tab="dudas" id="tab-dudas" aria-controls="lateral-cuerpo"><span id="tab-dudas-t">Dudas</span><span class="cuenta" id="cuenta-dudas"></span></button>
+      <button type="button" role="tab" data-tab="indice" id="tab-indice" aria-controls="lateral-cuerpo">Índice</button>
+    </div>
+    <div class="lateral-cuerpo" id="lateral-cuerpo" role="tabpanel"></div>
+  </nav>
+  <section class="visor" aria-label="Página del PDF">
+    <div class="herramientas">
+      <button type="button" class="icono" id="pag-ant" aria-label="Página anterior" title="Página anterior (←)">◂</button>
+      <label class="stat">Página <input id="pag-num" type="number" min="1" inputmode="numeric" aria-label="Número de página"> de <span id="pag-total">–</span></label>
+      <button type="button" class="icono" id="pag-sig" aria-label="Página siguiente" title="Página siguiente (→)">▸</button>
+      <span class="sep"></span>
+      <button type="button" class="icono" id="zoom-menos" aria-label="Alejar" title="Alejar (−)">−</button>
+      <span class="stat valor" id="zoom-valor" aria-live="polite">–</span>
+      <button type="button" class="icono" id="zoom-mas" aria-label="Acercar" title="Acercar (+)">+</button>
+      <button type="button" id="zoom-ancho" title="Ajustar al ancho (0)">Ancho</button>
+      <button type="button" id="zoom-pagina" title="Ver la página completa">Página</button>
+      <span class="sep"></span>
+      <button type="button" id="ver-cajas" aria-pressed="true" title="Mostrar las cajas de lo que leyó el código (B)">Cajas</button>
+      <span class="leyenda" id="leyenda">
+        <span style="--c:15 110 106">leído</span><span style="--c:106 76 147">unido o timbre</span><span style="--c:205 125 0">duda</span><span style="--c:179 38 30">marcado</span><span style="--c:105 114 118">quitado</span>
+      </span>
+      <span class="leyenda" id="leyenda-et" hidden>
+        <span style="--c:28 107 58">sí</span><span style="--c:105 114 118">no</span><span style="--c:205 125 0">duda</span><span style="--c:15 110 106">sin etiqueta</span>
+      </span>
+      <span class="relleno"></span>
+      <a id="abrir-sola" class="stat" target="_blank" rel="noopener">Abrir sola ↗</a>
+    </div>
+    <div class="lienzo" id="lienzo">
+      <div id="aviso-hoja"></div>
+      <div class="hoja" id="hoja"><img id="img-pagina" alt="" draggable="false"><div class="capa todas" id="capa"></div></div>
+    </div>
+  </section>
+  <div class="divisor" id="divisor" role="separator" tabindex="0" aria-orientation="vertical"
+    aria-label="Ancho del panel de texto: arrastra o usa las flechas" title="Arrastra para repartir el ancho entre la página y el texto (doble clic: original)"></div>
+  <section class="panel-texto" aria-label="Texto extraído de la página">
+    <div class="herramientas">
+      <b id="texto-titulo">Texto extraído</b>
+      <span class="relleno"></span>
+      <button type="button" id="texto-menos" aria-label="Achicar el texto">A−</button>
+      <span class="stat valor" id="valor-texto" aria-live="polite">100 %</span>
+      <button type="button" id="texto-mas" aria-label="Agrandar el texto">A+</button>
+    </div>
+    <div class="ruta-pagina stat" id="ruta-pagina"></div>
+    <div class="texto-cuerpo" id="texto-cuerpo"><ul class="lista" id="lista"></ul></div>
+    <div class="pie-texto" id="pie-texto"></div>
+  </section>
+</div>
+<aside id="chat" data-abierto="false" aria-label="Conversación de revisión">
+  <button type="button" class="chat-barra" id="chat-barra" aria-expanded="false" aria-controls="chat-cuerpo">
+    <span>Conversación</span><span class="stat" id="chat-resumen"></span><span aria-hidden="true" id="chat-flecha">▲</span>
+  </button>
+  <div class="chat-cuerpo" id="chat-cuerpo">
+    <ol class="chat-mensajes" id="chat-mensajes" aria-live="polite"></ol>
+    <form class="chat-form" id="chat-form">
+      <div class="chat-contexto" id="chat-contexto"></div>
+      <textarea id="chat-texto" maxlength="2000" rows="2" aria-label="Mensaje"
+        placeholder="Cuenta lo que ves: qué está mal en el texto y dónde. Enter envía, Mayús+Enter salta de línea."></textarea>
+      <button type="submit" class="primario" id="chat-enviar">Enviar</button>
+    </form>
+    <div class="fila">
+      <button type="button" id="chat-ronda">Enviar esta ronda a Claude (Opus)</button>
+      <span class="stat" id="chat-consumo"></span>
+    </div>
+  </div>
+</aside>
+<dialog id="dlg-consumo" aria-labelledby="dlg-consumo-t">
+  <div class="dlg-cabeza"><h2 id="dlg-consumo-t">Consumo de esta revisión</h2><button type="button" class="icono" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="dlg-cuerpo" id="consumo-cuerpo"></div>
+</dialog>
+<dialog id="dlg-cierre" aria-labelledby="dlg-cierre-t">
+  <div class="dlg-cabeza"><h2 id="dlg-cierre-t">Cierre de la fase 1</h2><button type="button" class="icono" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="dlg-cuerpo" id="cierre-cuerpo"></div>
+</dialog>
+<dialog id="dlg-atajos" aria-labelledby="dlg-atajos-t">
+  <div class="dlg-cabeza"><h2 id="dlg-atajos-t">Atajos de teclado</h2><button type="button" class="icono" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="dlg-cuerpo"><table><tbody>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Página anterior o siguiente</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Marcar la página como revisada y pasar a la siguiente (avisa si quedan dudas en ella)</td></tr>
+    <tr><td><kbd>D</kbd> · <kbd>Mayús</kbd>+<kbd>D</kbd></td><td>Siguiente o anterior duda por decidir (en el modo Etiquetas, el bloque por revisar)</td></tr>
+    <tr><td><kbd>C</kbd> · <kbd>Mayús</kbd>+<kbd>C</kbd></td><td>Siguiente o anterior decisión del código que aún no ves</td></tr>
+    <tr><td><kbd>+</kbd> <kbd>−</kbd> · <kbd>Ctrl</kbd>+rueda</td><td>Acercar o alejar la página</td></tr>
+    <tr><td><kbd>0</kbd></td><td>Ajustar la página al ancho</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Mostrar u ocultar las cajas sobre la página</td></tr>
+    <tr><td><kbd>L</kbd></td><td>Mostrar u ocultar el panel lateral</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Quitar la selección</td></tr>
+    <tr><td><kbd>?</kbd></td><td>Esta ayuda</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Cambiar entre los modos Lectura y Etiquetas (si la carpeta tiene etiquetas.json)</td></tr>
+  </tbody></table>
+  <h3>Modo Etiquetas, con un bloque elegido</h3>
+  <table><tbody>
+    <tr><td><kbd>S</kbd> <kbd>N</kbd> <kbd>U</kbd></td><td>Sí es compromiso, No lo es, o Duda</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Elegir tipo y subtipo (solo salen las combinaciones permitidas; elegir una marca «Sí»)</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Aceptar la propuesta tal cual</td></tr>
+    <tr><td><kbd>P</kbd></td><td>Marcar o desmarcar el apartado como completo (etiquetaste todos sus bloques)</td></tr>
+    <tr><td><kbd>Q</kbd></td><td>Quitar tu etiqueta de este bloque</td></tr>
+  </tbody></table>
+  <p class="stat">Toca un párrafo del texto para ver dónde está en la página, o toca la página para ir a su texto. Arrastra la página para moverla cuando está acercada.</p></div>
+</dialog>
+<div id="aviso-global" class="aviso" hidden role="status"></div>
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("t") || "";
+const q = (ruta) => `${ruta}?t=${encodeURIComponent(token)}`;
+const $ = (id) => document.getElementById(id);
+let E = null;                       // estado del servidor
+let P = { cajas: {}, paginas: {} }; // posiciones de cada bloque en su página (posiciones.json)
+let abiertos = new Set();           // objetivos con el formulario de error abierto
+let ocupado = new Set();            // ids de correcciones esperando al modelo
+// Lo que elige la persona; se recuerda en su navegador.
+const UI = { pagina: 1, tab: "dudas", modo: "lectura", lateral: true, zoom: { modo: "ancho", valor: 1 }, escala: 1, cajas: true,
+  anchoTexto: 0, ocultarHechos: false, cerrados: ["Texto quitado"] };
+let sel = null, hover = null, cursor = null;  // selección, elemento bajo el puntero y último elemento de la cola visitado
+let vistos = new Set();                        // decisiones del código ya vistas (por documento, en este navegador)
+
+function el(tag, props = {}, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, ""); else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const h of hijos.flat()) if (h !== "" && h != null) n.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  return n;
+}
+let avisoTimer = 0;
+function avisar(msg, info = false) {
+  const a = $("aviso-global");
+  a.textContent = msg; a.hidden = !msg; a.classList.toggle("info", info);
+  clearTimeout(avisoTimer);
+  if (msg) avisoTimer = setTimeout(() => { a.hidden = true; }, 6000);
+}
+async function llamar(ruta, cuerpo) {
+  const r = await fetch(q(ruta), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "error");
+  E = d; chatVersion++; pintar();
+  return d;
+}
+async function accion(ruta, cuerpo) { try { await llamar(ruta, cuerpo); return true; } catch (e) { avisar(e.message); return false; } }
+const fmt = (n) => Number(n).toLocaleString("es-CL");
+const usd = (n) => "US$ " + Number(n).toLocaleString("es-CL", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const recuperar = (k, defecto) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? defecto : v; } catch (e) { return defecto; } };
+const guardarUI = () => guardar("rca-ui", UI);
+const claveVistos = () => `rca-vistos-${E.sha256_pdf || E.fuente}`;
+const guardarVistos = () => guardar(claveVistos(), [...vistos]);
+const clavePagina = () => `rca-pagina-${E.sha256_pdf || E.fuente}`;
+
+async function cargar() {
+  const [r, rp] = await Promise.all([fetch(q("/api/estado")), fetch(q("/api/posiciones")).catch(() => null)]);
+  if (!r.ok) { $("titulo").textContent = "Acceso denegado: abre la URL completa que imprimió el comando."; return; }
+  E = await r.json();
+  if (rp && rp.ok) { try { P = await rp.json(); } catch (e) {} }
+  vistos = new Set(recuperar(claveVistos(), []));
+  indexar();
+  if (E.etiquetas && E.etiquetas.error) avisar(`No se pueden leer las etiquetas: ${E.etiquetas.error}`);
+  const h = /^#p(\d+)$/.exec(location.hash);
+  UI.pagina = limitar(h ? Number(h[1]) : recuperar(clavePagina(), 1));  // cada documento abre donde quedó
+  pintar(); mostrarPagina(true);
+  if (!Object.keys(P.cajas || {}).length) {
+    $("aviso-hoja").replaceChildren(el("p", { class: "aviso aviso-hoja" }, "Esta carpeta no tiene posiciones: el texto no se puede marcar sobre la página. Corre «rca-abierto posiciones <pdf> <carpeta>»."));
+  }
+}
+const limitar = (n) => Math.min(Math.max(1, Math.round(Number(n)) || 1), E ? E.n_paginas : 1);
+
+// ---- índices: en qué página está cada cosa y a qué bloque pertenece cada parte ----
+let bloquePorParte = {}, paginaPorId = {}, textoDe = {};
+function indexar() {
+  bloquePorParte = {}; paginaPorId = {}; textoDe = {};
+  for (const p of E.paginas) {
+    for (const b of p.bloques) { paginaPorId[b.id] = p.n; textoDe[b.id] = b.texto; for (const x of b.partes || [b.id]) bloquePorParte[x] = b.id; }
+    for (const x of p.quitados) paginaPorId[x.id] = p.n;
+    for (const t of p.timbres || []) paginaPorId[t.id] = p.n;
+  }
+}
+const paginaDeId = (id) => { const m = /^p(\d{3,})-/.exec(id || ""); return m ? Number(m[1]) : null; };
+const ordenEnPagina = (id) => { const m = /-b(\d+)$/.exec(id || ""); return m ? Number(m[1]) : 0; };
+
+// ---- la cola: lo que hay que decidir, lo que decidió el código y las marcas de la persona ----
+const SUBGRUPOS = ["Avisos de numeración", "Uniones entre páginas", "Uniones en la misma página", "Casillas marcadas", "Texto quitado"];
+function elementos() {
+  if (modoEt()) return elementosEtiquetas();
+  const L = [];
+  const pagBloque = (id) => paginaPorId[id] || paginaDeId(id);
+  for (const d of E.dudas) L.push({ clave: `corte:${d.id}`, grupo: "decidir", tipo: "Corte de página", objetivo: d.b, pagina: pagBloque(d.b),
+    texto: `${d.a} → ${d.b}: ${d.motivo}`, hecho: !!d.decision, estado: d.decision ? `Decidido: ${d.decision}` : "" });
+  const A = apartados();
+  for (const d of E.esquema.dudas) L.push({ clave: `apartado:${d.bloque}`, grupo: "decidir", tipo: "Apartado", objetivo: d.bloque, pagina: pagBloque(d.bloque),
+    texto: d.motivo, hecho: !!d.decision,
+    estado: d.decision ? `Decidido: ${d.decision === "sub" ? `siguen en ${A[d.sub].marca}` : `vuelven a ${A[d.padre].marca}`}` : "" });
+  for (const p of E.paginas) for (const t of p.timbres || []) L.push({ clave: `timbre:${t.id}`, grupo: "decidir", tipo: "Timbre", objetivo: t.id, pagina: p.n,
+    texto: t.texto ? `Escrito: «${t.texto}»` : t.descartado ? "Descartado: la imagen no trae texto" : "Escribe el número o la fecha que trae la imagen", hecho: !!(t.texto || t.descartado) });
+  for (const a of E.esquema.avisos) L.push({ clave: `aviso:${a.bloque}`, grupo: "codigo", sub: SUBGRUPOS[0], tipo: "Aviso", objetivo: a.bloque, pagina: pagBloque(a.bloque), texto: a.motivo });
+  for (const p of E.paginas) for (const b of p.bloques) {
+    for (const u of b.uniones || []) {
+      const entre = paginaDeId(u.a) !== paginaDeId(u.b);
+      L.push({ clave: `union:${u.a}>${u.b}`, grupo: "codigo", sub: SUBGRUPOS[entre ? 1 : 2], tipo: "Unión", objetivo: b.id, pagina: p.n,
+        texto: `${u.a} → ${u.b}${entre ? ` (pág. ${paginaDeId(u.a)} → ${paginaDeId(u.b)})` : ""}: ${u.motivo}` });
+    }
+    if (b.casilla) L.push({ clave: `casilla:${b.id}`, grupo: "codigo", sub: SUBGRUPOS[3], tipo: "Casilla", objetivo: b.id, pagina: p.n,
+      texto: `Marcada «${b.casilla.opcion}» (opciones: ${b.casilla.opciones.join(", ")})` });
+  }
+  for (const p of E.paginas) for (const x of p.quitados) L.push({ clave: `quitado:${x.id}`, grupo: "codigo", sub: SUBGRUPOS[4], tipo: "Quitado", objetivo: x.id, pagina: p.n,
+    texto: `${x.motivo}: ${x.texto}` });
+  for (const c of E.correcciones) L.push({ clave: `marca:${c.id}`, grupo: "marcas", tipo: E.tipos[c.tipo] || c.tipo, objetivo: c.objetivo,
+    pagina: paginaPorId[c.objetivo] || paginaDeId(c.objetivo) || 1, texto: c.comentario || "(sin comentario)", hecho: !!c.diagnostico });
+  for (const x of L) if (x.grupo === "codigo") x.hecho = vistos.has(x.clave);
+  return L.sort((a, b) => a.pagina - b.pagina || ordenEnPagina(a.objetivo) - ordenEnPagina(b.objetivo));
+}
+const selDe = (id) => bloquePorParte[id] || id;  // una parte cosida se muestra con el bloque al que pertenece
+function ir(x) {
+  if (x.grupo === "codigo" && !vistos.has(x.clave)) { vistos.add(x.clave); guardarVistos(); }
+  irA(x.objetivo, x.pagina);
+  cursor = x.clave;  // después de irA: cambiar de página o elegir otra cosa borra el cursor
+  const L = elementos();
+  pintarBarra(L); pintarLateral(L);
+}
+function irA(id, pagina) {
+  if (!pagina && !paginaPorId[id] && !bloquePorParte[id]) { avisar(`No hay un bloque ${id} en este documento.`, true); return; }
+  const n = pagina || paginaDeId(id) || paginaPorId[selDe(id)];
+  if (n && n !== UI.pagina) cambiarPagina(n, false);
+  seleccionar(selDe(id), "cola");
+}
+function siguiente(grupo, dir) {
+  const L = elementos().filter((x) => x.grupo === grupo);
+  if (!L.some((x) => !x.hecho)) {
+    avisar(grupo === "revisar" ? (E.etiquetas.a_ciegas ? "Todos los bloques tienen tu etiqueta." : "No quedan bloques por revisar. Firma las etiquetas en «Cierre».")
+      : grupo === "decidir" ? "No quedan dudas por decidir. Con C recorres lo que decidió el código solo." : "Ya viste todas las decisiones del código.", true);
+    return;
+  }
+  const i = L.findIndex((x) => x.clave === cursor);
+  let orden;
+  if (i >= 0) orden = dir > 0 ? [...L.slice(i + 1), ...L.slice(0, i + 1)] : [...L.slice(0, i).reverse(), ...L.slice(i).reverse()];
+  else orden = dir > 0 ? [...L.filter((x) => x.pagina >= UI.pagina), ...L.filter((x) => x.pagina < UI.pagina)]
+    : [...L.filter((x) => x.pagina <= UI.pagina).reverse(), ...L.filter((x) => x.pagina > UI.pagina).reverse()];
+  const x = orden.find((y) => !y.hecho);
+  if (UI.tab !== "dudas") abrirTab("dudas");
+  ir(x);
+  const item = $("lateral-cuerpo").querySelector(`[data-clave="${CSS.escape(x.clave)}"]`);
+  if (item) item.scrollIntoView({ block: "nearest" });
+}
+
+// ---- texto de la página (las mismas piezas de antes, cada una con su data-sel) ----
+// Las remisiones (remisiones.py) se pintan en gris dentro del mismo texto: el bloque no se parte y el texto visible no cambia.
+function textoConRemisiones(b) {
+  const tramos = (E.remisiones || {})[b.id] || [];
+  if (!tramos.length) return [b.texto];
+  // Python cuenta caracteres y JavaScript unidades UTF-16: se corta por caracteres para que calcen.
+  const car = Array.from(b.texto), trozo = (i, f) => car.slice(i, f).join("");
+  const partes = []; let desde = 0;
+  for (const [i, f] of tramos) {
+    if (i > desde) partes.push(trozo(desde, i));
+    partes.push(el("span", { class: "remision", title: "Remisión: manda a otra parte de la evaluación" }, trozo(i, f)));
+    desde = f;
+  }
+  if (desde < car.length) partes.push(trozo(desde));
+  return partes;
+}
+function bloque(b, pagina, enFila = false) {
+  if (modoEt()) return bloqueEt(b, enFila);
+  const dudas = E.dudas.filter((d) => b.dudas.includes(d.id));
+  const marcas = E.correcciones.filter((c) => c.objetivo === b.id);
+  const deApartado = E.esquema.dudas.filter((d) => d.bloques.includes(b.id));
+  const li = el("li", { class: "bloque" + (dudas.some((d) => !d.decision) ? " duda" : "") + (deApartado.some((d) => !d.decision) ? " duda-apartado" : "") +
+    (marcas.length ? " marcado" : ""), id: b.id, "data-sel": b.id, tabindex: "0" });
+  li.append(el("span", { class: "id" }, enFila ? `${b.id} · col. ${b.columna}` : b.id), el("span", { class: "texto" }, ...textoConRemisiones(b)));
+  for (const u of b.uniones || []) {
+    const yaMarcada = marcas.some((c) => c.tipo === "mal_unido" && c.comentario.startsWith(`Unión ${u.a} → ${u.b}`));
+    li.append(el("div", { class: "fila etq" },
+      el("span", {}, `Unido ${u.a} → ${u.b}: ${u.motivo}.`),
+      yaMarcada ? el("span", { class: "stat" }, "marcada como mal unida") :
+        el("button", { class: "mal", onclick: () => accion("/api/correccion",
+          { objetivo: b.id, tipo: "mal_unido", comentario: `Unión ${u.a} → ${u.b} (${u.motivo.slice(0, 800)})` }) }, "Esta unión está mal")));
+  }
+  for (const d of dudas) {
+    li.append(el("div", { class: "etq" }, `Duda ${d.id}: ${d.motivo} (el código cree: ${d.regla})`));
+    if (d.b === b.id) {
+      li.append(el("div", { class: "fila" },
+        el("span", { class: "stat" }, `${d.a} → ${d.b}:`),
+        ...["unir", "separar"].map((v) => el("button", { class: d.decision === v ? "activo" : "", "aria-pressed": String(d.decision === v),
+          onclick: () => accion("/api/decision", { duda: d.id, valor: d.decision === v ? "" : v }) }, v[0].toUpperCase() + v.slice(1)))));
+    }
+  }
+  for (const d of deApartado) li.append(...dudaApartado(d, b.id));
+  for (const a of E.esquema.avisos.filter((x) => x.bloque === b.id)) {
+    li.append(el("div", { class: "etq" }, `Aviso de numeración: ${a.motivo}. Si el apartado quedó mal, márcalo como error.`));
+  }
+  if (b.casilla) li.append(el("div", { class: "etq casilla" }, `Casilla marcada: «${b.casilla.opcion}» (opciones: ${b.casilla.opciones.join(", ")}). Si está mal, márcalo como error.`));
+  li.append(formularioYMarcas(b.id, marcas));
+  return li;
+}
+function formularioYMarcas(objetivo, marcas) {
+  const caja = el("div");
+  caja.append(el("div", { class: "fila acciones" + (abiertos.has(objetivo) || marcas.length ? " fija" : "") },
+    el("button", { class: "mal", onclick: () => { abiertos.has(objetivo) ? abiertos.delete(objetivo) : abiertos.add(objetivo); pintar(); } }, "Marcar error"),
+    el("button", { onclick: () => comentar(objetivo) }, "Comentar en el chat")));
+  if (abiertos.has(objetivo)) {
+    const txt = el("input", { type: "text", class: "comentario", placeholder: "Comentario opcional; luego toca el tipo de error", maxlength: 1000, "aria-label": "Comentario" });
+    const chips = Object.entries(E.tipos).map(([k, v]) => el("button", { class: "chip", type: "button",
+      onclick: () => { abiertos.delete(objetivo); accion("/api/correccion", { objetivo, tipo: k, comentario: txt.value }); } }, v));
+    caja.append(el("div", { class: "nueva" }, txt, el("div", { class: "fila" }, chips)));
+  }
+  for (const c of marcas) caja.append(corr(c));
+  return caja;
+}
+function corr(c) {
+  const caja = el("div", { class: "corr" }, el("span", { class: "tipo" }, E.tipos[c.tipo] || c.tipo), c.comentario ? ` — ${c.comentario}` : "");
+  const fila = el("div", { class: "fila" });
+  if (!c.diagnostico) fila.append(el("button", { disabled: ocupado.has(c.id), onclick: async () => {
+    ocupado.add(c.id); pintar(); await accion("/api/diagnosticar", { id: c.id }); ocupado.delete(c.id); pintar(); } },
+    ocupado.has(c.id) ? "Haiku está leyendo…" : "Pedir diagnóstico a Haiku"));
+  fila.append(el("button", { onclick: () => accion("/api/correccion/quitar", { id: c.id }) }, "Quitar marca"));
+  caja.append(fila);
+  if (c.diagnostico) {
+    const d = c.diagnostico, m = c.medicion || {};
+    caja.append(el("div", { class: "diag" },
+      el("div", {}, el("b", {}, E.causas[d.causa] || d.causa), ` · confianza ${d.confianza}`),
+      el("div", {}, d.explicacion), el("div", {}, el("b", {}, "Propuesta: "), d.propuesta),
+      el("div", { class: "meta" }, `${m.modelo} (${m.esfuerzo}) · ${fmt(m.tokens_entrada || 0)} tokens de entrada, ${fmt(m.tokens_salida || 0)} de salida, ${fmt(m.tokens_cache || 0)} de caché · ${usd(m.costo_usd || 0)} · ${m.seg} s`)));
+  }
+  return caja;
+}
+function quitado(x) {
+  const li = el("li", { class: "quitado" + (E.correcciones.some((c) => c.objetivo === x.id) ? " marcado" : ""), id: x.id, "data-sel": x.id, tabindex: "0" },
+    el("span", { class: "id" }, x.id), el("b", {}, `Quitado (${x.motivo}): `), x.texto);
+  li.append(formularioYMarcas(x.id, E.correcciones.filter((c) => c.objetivo === x.id)));
+  return li;
+}
+function continuacion(c) {
+  // El bloque cosido se muestra completo en su primera página; aquí solo se avisa de dónde viene.
+  return el("li", { class: "continua", "data-sel": c.id },
+    c.partes.length ? `El comienzo de esta página (${c.partes.join(", ")}) sigue el bloque ` : "Esta página no aporta texto propio al bloque ",
+    el("a", { href: `#${c.id}` }, c.id), ` de la página ${c.pagina_inicio}; su texto completo y la unión están allá.`);
+}
+function timbre(t) {
+  const entrada = el("input", { type: "text", class: "comentario", value: t.texto, maxlength: 200,
+    "aria-label": `Texto del timbre ${t.id}`, placeholder: "Escribe exactamente lo que dice la imagen" });
+  const guardarT = () => accion("/api/timbre", { id: t.id, texto: entrada.value });
+  entrada.addEventListener("keydown", (ev) => { if (ev.key === "Enter") guardarT(); });
+  return el("li", { class: "timbre" + (t.texto || t.descartado ? " hecho" : ""), id: t.id, "data-sel": t.id },
+    el("div", { class: "etq" }, `Timbre ${t.id}: texto en imagen dentro de la firma (el número o la fecha). ` +
+      "El PDF no lo trae como texto y ningún modelo lo transcribe: escríbelo tal como se ve."),
+    el("img", { src: q(`/paginas/${encodeURIComponent(t.imagen)}`), alt: `Imagen del timbre ${t.id}` }),
+    el("div", { class: "fila" }, entrada, el("button", { class: "primario", onclick: guardarT }, t.texto ? "Actualizar" : "Guardar"),
+      el("button", { onclick: () => accion("/api/timbre", { id: t.id, texto: "", descartar: true }) }, "La imagen no trae texto")),
+    t.texto ? el("div", { class: "stat" }, `Guardado: «${t.texto}»`) :
+      t.descartado ? el("div", { class: "stat" }, "Descartado: la imagen no trae texto. Escribe algo y guarda si te equivocaste.") : "");
+}
+// ---- Apartados (decisión 0012): el árbol sale de las marcas 4°, 4.3, a), a.1); ningún texto cambia ----
+const CAJAS = new Set(["letra", "subletra", "romano"]);
+let apartadosDe = null, apartadosPorId = {};
+function apartados() {
+  if (apartadosDe !== E.esquema) {
+    apartadosDe = E.esquema;
+    apartadosPorId = Object.fromEntries(E.esquema.apartados.map((a) => [a.id, a]));
+  }
+  return apartadosPorId;
+}
+// El título sin su marca, con las mismas formas que reconoce esquema.py («4 °.», «4.3.», «a.1)», «ii)»).
+const MARCA = /^[“"«'‘]*(?:\d{1,2}\s*[°º]\.?|\d{1,2}(?:\.\d{1,2})+\.?|[a-z](?:\.\d{1,2})?\)|[ivx]{1,4}\))\s*/;
+const sinMarca = (a) => (a.tipo === "parte" ? "" : a.titulo.replace(MARCA, ""));
+function dudaApartado(d, id) {
+  if (id !== d.bloque) {
+    return [el("div", { class: "etq" }, "Este párrafo es parte de la duda de apartado que empieza en ", el("a", { href: `#${d.bloque}` }, d.bloque), ".")];
+  }
+  const A = apartados(), sub = A[d.sub], padre = A[d.padre];
+  return [
+    el("div", { class: "etq" }, `Duda de apartado: ${d.motivo}` + (d.decision ? "" : ` Mientras no decidas, el código los deja en ${padre.marca}.`)),
+    el("div", { class: "fila" }, ...[["padre", `Vuelven a ${padre.marca}`], ["sub", `Siguen en ${sub.marca}`]].map(([v, texto]) =>
+      el("button", { class: d.decision === v ? "activo" : "", "aria-pressed": String(d.decision === v),
+        onclick: () => accion("/api/apartado", { bloque: d.bloque, valor: d.decision === v ? "" : v }) }, texto))),
+  ];
+}
+function rutaSeccion(seccion, n) {
+  const ultimo = seccion[seccion.length - 1];
+  return el("li", { class: "ruta-seccion" }, ...seccion.flatMap((a, i) => [i ? " › " : "", el("b", {}, a.marca)]),
+    sinMarca(ultimo) ? ` · ${sinMarca(ultimo)}` : "", ultimo.pagina < n ? ` · viene de la pág. ${ultimo.pagina}` : "");
+}
+function conApartados(items, n) {
+  // La ruta de la sección (parte › ordinal › numeral) va como una línea; cada letra, subletra o romano es una caja.
+  const A = apartados(), raiz = [], cajas = [];  // cajas abiertas: {id, ul}
+  let seccion = null;
+  const poner = (nodo) => { if (cajas.length) cajas[cajas.length - 1].ul.append(nodo); else raiz.push(nodo); };
+  for (const { id, nodo } of items) {
+    const ruta = (E.esquema.ruta[id] || []).map((i) => A[i]);
+    const corte = ruta.findIndex((a) => CAJAS.has(a.tipo));
+    const arriba = corte < 0 ? ruta : ruta.slice(0, corte), dentro = corte < 0 ? [] : ruta.slice(corte);
+    const clave = arriba.map((a) => a.id).join("/");
+    if (clave !== seccion) {
+      cajas.length = 0; seccion = clave;
+      if (arriba.length) raiz.push(rutaSeccion(arriba, n));
+    }
+    let k = 0;
+    while (k < cajas.length && k < dentro.length && cajas[k].id === dentro[k].id) k++;
+    cajas.length = k;
+    for (const a of dentro.slice(k)) {
+      const ul = el("ul");
+      poner(el("li", { class: "apartado" }, el("div", { class: "cabeza" }, el("b", {}, a.marca), sinMarca(a),
+        a.pagina < n ? ` · viene de la pág. ${a.pagina}` : ""), ul));
+      cajas.push({ id: a.id, ul });
+    }
+    poner(nodo);
+  }
+  return raiz;
+}
+function bloquesConFilas(bloques, n) {
+  // Las celdas seguidas de una misma fila de tabla van juntas, lado a lado, como en el PDF.
+  const nodos = [];  // {id del primer bloque, nodo}: el id da el apartado
+  for (let i = 0; i < bloques.length;) {
+    const b = bloques[i];
+    let j = i + 1;
+    while (b.fila && j < bloques.length && bloques[j].fila === b.fila) j++;
+    const grupo = bloques.slice(i, j);
+    if (grupo.length === 1) nodos.push({ id: b.id, nodo: bloque(b, n) });
+    else {
+      // Solo las columnas que trae la fila, en su orden: una tabla anidada (columnas 5 y 6) no deja huecos a la izquierda.
+      const presentes = [...new Set(grupo.map((x) => x.columna || 1))].sort((x, y) => x - y);
+      const celdas = el("ul", { class: "celdas" }, grupo.map((x) => {
+        const li = bloque(x, n, true);
+        li.style.gridColumn = String(presentes.indexOf(x.columna || 1) + 1);  // los párrafos de una celda, uno bajo otro
+        return li;
+      }));
+      celdas.style.setProperty("--n", String(presentes.length));
+      nodos.push({ id: b.id, nodo: el("li", { class: "fila-tabla" }, el("span", { class: "stat" }, `Fila de tabla ${b.fila} · ${presentes.length} columnas`), celdas) });
+    }
+    i = j;
+  }
+  return nodos;
+}
+function seccionDe(p) {
+  // La sección donde empieza la página: la ruta de su primer bloque (o del bloque que viene de la anterior).
+  const primero = (p.continuaciones && p.continuaciones[0] && p.continuaciones[0].id) || (p.bloques[0] && p.bloques[0].id);
+  const A = apartados(), ruta = (E.esquema.ruta[primero] || []).map((i) => A[i]).filter(Boolean);
+  return ruta;
+}
+function pintarTexto(L) {
+  const p = E.paginas[UI.pagina - 1], n = p.n;
+  $("texto-titulo").textContent = `Texto extraído · página ${n}`;
+  const ruta = seccionDe(p);
+  $("ruta-pagina").replaceChildren(...(ruta.length ? ["La página empieza en ", ...ruta.flatMap((a, i) => [i ? " › " : "", el("b", {}, a.marca)]),
+    sinMarca(ruta[ruta.length - 1]) ? ` · ${sinMarca(ruta[ruta.length - 1])}` : ""] : []));
+  const lista = $("lista");
+  lista.replaceChildren(...(p.sin_texto ? [el("li", { class: "aviso" }, "Esta página no tiene capa de texto: hace falta OCR.")] : []),
+    ...(modoEt() ? [] : (p.timbres || []).map(timbre)), ...(p.continuaciones || []).map(continuacion),
+    ...conApartados(bloquesConFilas(p.bloques, n), n), ...(modoEt() ? [] : p.quitados.map(quitado)));
+  if (!lista.children.length) lista.append(el("li", { class: "vacio" }, "Esta página no tiene texto propio."));
+  if (modoEt()) {
+    const ciegas = E.etiquetas.a_ciegas, porHacer = L.filter((x) => x.pagina === n && x.grupo === "revisar").length;
+    $("pie-texto").replaceChildren(
+      el("span", { class: "stat" + (porHacer ? " warn" : "") }, porHacer ? `${porHacer} por ${ciegas ? "etiquetar" : "revisar"} en esta página` : ciegas ? "Página etiquetada" : "Nada por revisar en esta página"),
+      el("span", { class: "relleno" }),
+      el("button", { class: "primario", onclick: () => siguiente("revisar", 1) }, ciegas ? "Siguiente sin etiqueta" : "Siguiente por revisar", el("kbd", {}, "D")));
+    return;
+  }
+  const pend = L.filter((x) => x.pagina === n && x.grupo === "decidir" && !x.hecho).length;
+  $("pie-texto").replaceChildren(
+    el("label", {}, el("input", { type: "checkbox", checked: p.revisada,
+      onchange: (ev) => accion("/api/pagina", { n, revisada: ev.target.checked }) }), "Página revisada"),
+    pend ? el("span", { class: "stat warn" }, pend === 1 ? "Queda 1 por decidir en esta página" : `Quedan ${pend} por decidir en esta página`) : "",
+    el("span", { class: "relleno" }),
+    el("button", { class: "primario", onclick: revisadaYSiguiente }, n < E.n_paginas ? "Revisada y siguiente" : "Revisada e ir al cierre", el("kbd", {}, "R")));
+}
+let marcando = false;  // una sola marca a la vez: dos R seguidas no saltan una página sin mirarla
+async function revisadaYSiguiente() {
+  if (marcando) return;
+  const p = E.paginas[UI.pagina - 1];
+  const pend = elementos().filter((x) => x.pagina === p.n && x.grupo === "decidir" && !x.hecho).length;
+  marcando = true;
+  try { if (!p.revisada && !(await accion("/api/pagina", { n: p.n, revisada: true }))) return; }
+  finally { marcando = false; }
+  if (pend) avisar(`La página ${p.n} quedó revisada, pero tiene ${pend} por decidir: sin decidirlas no se puede firmar.`, true);
+  if (UI.pagina < E.n_paginas) cambiarPagina(UI.pagina + 1); else abrirDialogo("dlg-cierre");
+}
+
+// ---- panel lateral: páginas, dudas e índice ----
+function abrirTab(tab) { UI.tab = tab; guardarUI(); pintarLateral(elementos()); $("lateral-cuerpo").scrollTop = 0; }
+function pintarLateral(L) {
+  for (const b of document.querySelectorAll(".pestanas [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
+  const et = modoEt(), pend = L.filter((x) => x.grupo === (et ? "revisar" : "decidir") && !x.hecho).length;
+  $("tab-dudas-t").textContent = et ? "Etiquetas" : "Dudas";
+  $("cuenta-dudas").textContent = pend ? String(pend) : "";
+  const cuerpo = $("lateral-cuerpo"), y = cuerpo.scrollTop;
+  cuerpo.setAttribute("aria-labelledby", `tab-${UI.tab}`);
+  cuerpo.replaceChildren(...(UI.tab === "paginas" ? listaPaginas(L) : UI.tab === "indice" ? [indice()] : et ? listaEtiquetas(L) : listaDudas(L)));
+  cuerpo.scrollTop = y;
+}
+function listaPaginas(L) {
+  const cuenta = new Map(E.paginas.map((p) => [p.n, { decidir: 0, codigo: 0, marcas: 0 }]));
+  for (const x of L) {
+    const c = cuenta.get(x.pagina); if (!c) continue;
+    if ((x.grupo === "decidir" || x.grupo === "revisar") && !x.hecho) c.decidir++;
+    else if (x.grupo === "codigo" && !x.hecho) c.codigo++;
+    else if (x.grupo === "marcas") c.marcas++;
+  }
+  return [el("ul", { class: "lista-paginas" }, E.paginas.map((p) => {
+    const c = cuenta.get(p.n), ruta = seccionDe(p);
+    const sec = ruta.length ? `${ruta.map((a) => a.marca).join(" › ")}${sinMarca(ruta[ruta.length - 1]) ? " · " + sinMarca(ruta[ruta.length - 1]) : ""}` : "—";
+    return el("li", {}, el("button", { type: "button", class: "fila-pagina" + (p.n === UI.pagina ? " actual" : "") + (p.revisada ? " revisada" : ""),
+      "aria-current": p.n === UI.pagina ? "page" : false, title: `Página ${p.n}${p.revisada ? " · revisada" : ""} · ${sec}`, onclick: () => cambiarPagina(p.n) },
+      el("span", { class: "num" }, p.n), el("span", { class: "sec" }, sec),
+      el("span", { class: "iconos" },
+        c.decidir ? el("span", { class: "ic warn", title: `${c.decidir} por decidir` }, `⚠ ${c.decidir}`) : "",
+        c.marcas ? el("span", { class: "ic bad", title: `${c.marcas} marcas de error` }, `✎ ${c.marcas}`) : "",
+        c.codigo ? el("span", { class: "ic code", title: `${c.codigo} decisiones del código sin ver` }, `◆ ${c.codigo}`) : "",
+        p.revisada ? el("span", { class: "ic ok", title: "Revisada" }, "✓") : "")));
+  }))];
+}
+function itemCola(x) {
+  return el("button", { type: "button", class: "item" + (x.hecho ? " hecho" : "") + (cursor === x.clave ? " actual" : ""), "data-clave": x.clave, onclick: () => ir(x) },
+    el("span", { class: "punto", "aria-hidden": "true" }, x.hecho ? "✓" : x.grupo === "codigo" ? "◆" : "●"),
+    el("span", { class: "que" }, el("b", {}, `Pág. ${x.pagina}`), ` · ${x.tipo}${x.estado ? " · " + x.estado : ""}${x.grupo === "codigo" && x.hecho ? " · vista" : ""}`),
+    el("span", { class: "det" }, x.texto));
+}
+function listaDudas(L) {
+  const visibles = (xs) => (UI.ocultarHechos ? xs.filter((x) => !x.hecho) : xs);
+  const decidir = L.filter((x) => x.grupo === "decidir"), codigo = L.filter((x) => x.grupo === "codigo"), marcas = L.filter((x) => x.grupo === "marcas");
+  const pend = decidir.filter((x) => !x.hecho).length, vistas = codigo.filter((x) => x.hecho).length;
+  const filtro = el("label", { class: "filtro" }, el("input", { type: "checkbox", checked: UI.ocultarHechos,
+    onchange: (ev) => { UI.ocultarHechos = ev.target.checked; guardarUI(); pintarLateral(elementos()); } }), "Ocultar lo resuelto o ya visto");
+  const lista = (xs) => (xs.length ? el("div", {}, xs.map(itemCola)) : el("p", { class: "vacio" }, "Nada pendiente aquí."));
+  const subgrupos = SUBGRUPOS.map((s) => {
+    const xs = codigo.filter((x) => x.sub === s);
+    if (!xs.length) return "";
+    const d = el("details", { class: "subgrupo" }, el("summary", {}, s, el("span", { class: "stat" }, ` · ${xs.filter((x) => x.hecho).length}/${xs.length} vistas`)), lista(visibles(xs)));
+    d.open = !UI.cerrados.includes(s);
+    d.addEventListener("toggle", () => { UI.cerrados = UI.cerrados.filter((c) => c !== s); if (!d.open) UI.cerrados.push(s); guardarUI(); });
+    return d;
+  });
+  return [filtro,
+    el("section", { class: "grupo" }, el("h3", {}, "Por decidir", el("span", { class: "stat" }, `${pend} de ${decidir.length} pendientes`)),
+      el("p", {}, "Sin decidirlas no se puede firmar. D salta a la siguiente."), lista(visibles(decidir))),
+    el("section", { class: "grupo" }, el("h3", {}, "Lo que decidió el código", el("span", { class: "stat" }, `${vistas} de ${codigo.length} vistas`)),
+      el("p", {}, "El código lo resolvió solo. Mira que esté bien y, si no, márcalo como error. C salta a la siguiente; lo visto se recuerda en este navegador."),
+      ...subgrupos),
+    el("section", { class: "grupo" }, el("h3", {}, "Tus marcas de error", el("span", { class: "stat" }, String(marcas.length))),
+      marcas.length ? el("div", {}, marcas.map(itemCola)) : el("p", { class: "vacio" }, "Todavía no marcas errores."))];
+}
+function indice() {
+  const A = apartados(), S = E.esquema;
+  const conAviso = new Set(S.avisos.map((a) => a.bloque));
+  const dudaDe = new Map(S.dudas.map((d) => [d.padre, d]));
+  const rama = (ids) => el("ul", { class: "arbol" }, ids.map((id) => {
+    const a = A[id], d = dudaDe.get(id);
+    return el("li", {}, el("a", { href: `#${a.bloque}`, title: a.titulo }, el("b", {}, a.marca), sinMarca(a)),
+      el("span", { class: "stat" }, ` · pág. ${a.pagina}`),
+      conAviso.has(a.bloque) ? el("span", { class: "marca-aviso" }, "aviso de numeración") : "",
+      d && !d.decision ? el("a", { class: "marca-aviso", href: `#${d.bloque}` }, "duda de apartado") : "",
+      a.hijos.length ? rama(a.hijos) : "");
+  }));
+  const pendientes = S.dudas.filter((d) => !d.decision).length;
+  return el("div", {},
+    el("p", { class: "vacio" }, `${S.apartados.length} apartados · ${pendientes} ${pendientes === 1 ? "duda" : "dudas"} de apartado por decidir · ${S.avisos.length} avisos de numeración. ` +
+      "El árbol sale de las marcas 4°, 4.3, a), a.1); ningún texto cambia."),
+    rama(S.apartados.filter((a) => !a.padre).map((a) => a.id)));
+}
+
+// ---- barra superior, consumo y cierre ----
+function pintarBarra(L) {
+  $("titulo").textContent = E.fuente; $("titulo").title = E.fuente;
+  if (modoEt()) return pintarBarraEt(L);
+  const hechas = E.paginas.filter((p) => p.revisada).length;
+  $("llenado").style.width = `${(hechas / E.n_paginas) * 100}%`;
+  $("avance-texto").replaceChildren(el("b", {}, `${hechas}/${E.n_paginas}`), " páginas");
+  const decidir = L.filter((x) => x.grupo === "decidir"), pend = decidir.filter((x) => !x.hecho).length;
+  const codigo = L.filter((x) => x.grupo === "codigo"), vistas = codigo.filter((x) => x.hecho).length;
+  const marcas = L.filter((x) => x.grupo === "marcas").length;
+  $("indicadores").replaceChildren(
+    el("button", { type: "button", class: "indicador " + (pend ? "warn" : "ok"), title: "Dudas que hay que decidir para firmar (D)", onclick: () => siguiente("decidir", 1) },
+      el("b", {}, pend), " por decidir"),
+    el("button", { type: "button", class: "indicador", title: "Decisiones que tomó el código solo: uniones, casillas y texto quitado (C)", onclick: () => siguiente("codigo", 1) },
+      el("b", {}, `${vistas}/${codigo.length}`), " del código", el("span", { class: "largo" }, " vistas")),
+    el("button", { type: "button", class: "indicador" + (marcas ? " bad" : ""), title: "Tus marcas de error", onclick: () => abrirTab("dudas") },
+      el("b", {}, marcas), marcas === 1 ? " marca" : " marcas"));
+  const abierta = E.compuerta.length === 0;
+  $("abrir-cierre").textContent = abierta ? "Cierre · compuerta abierta" : "Cierre";
+  $("abrir-cierre").className = abierta ? "cierre-abierta" : "";
+  const c = E.consumo.total;
+  $("abrir-consumo").title = `${fmt(c.tokens_entrada + c.tokens_salida + c.tokens_cache_escritos + c.tokens_cache_leidos)} tokens · ${usd(c.costo_usd)} · ${c.seg_cpu.toFixed(1)} s CPU`;
+}
+function tablaConsumo() {
+  const c = E.consumo;
+  const filas = Object.entries(c.por_etiqueta).map(([k, f]) => el("tr", {},
+    el("td", {}, k), el("td", {}, f.tipo === "modelo" ? `${f.modelo}` : "código local"), el("td", {}, f.veces),
+    el("td", {}, fmt(f.tokens_entrada)), el("td", {}, fmt(f.tokens_salida)), el("td", {}, fmt(f.tokens_cache_escritos + f.tokens_cache_leidos)),
+    el("td", {}, usd(f.costo_usd)), el("td", {}, f.seg_pared.toFixed(1)), el("td", {}, f.seg_cpu.toFixed(1))));
+  const t = c.total;
+  return [el("div", { class: "tabla" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["Paso", "Quién", "Veces", "Tokens entrada", "Tokens salida", "Tokens caché", "Costo", "Seg. pared", "Seg. CPU"].map((h) => el("th", {}, h)))),
+    el("tbody", {}, filas, el("tr", {}, el("td", {}, el("b", {}, "Total")), el("td", {}), el("td", {}, t.llamadas_modelo + " modelo"),
+      el("td", {}, fmt(t.tokens_entrada)), el("td", {}, fmt(t.tokens_salida)), el("td", {}, fmt(t.tokens_cache_escritos + t.tokens_cache_leidos)),
+      el("td", {}, usd(t.costo_usd)), el("td", {}, t.seg_pared.toFixed(1)), el("td", {}, t.seg_cpu.toFixed(1)))))),
+    el("p", { class: "stat" }, "Los tokens de caché son los que el modelo reutiliza o guarda entre llamadas. El costo lo informa el propio CLI de Claude.")];
+}
+function cierre() {
+  if (modoEt()) return cierreEt();
+  let previo = "";
+  try { previo = localStorage.getItem("revisor") || ""; } catch (e) {}
+  const nombre = el("input", { type: "text", id: "revisor", placeholder: "Tu nombre", "aria-label": "Nombre del revisor", value: previo });
+  const abierta = E.compuerta.length === 0;
+  return [
+    el("p", { class: abierta ? "abierta" : "cerrada" }, abierta ? "Compuerta abierta: la lectura está aprobada." : "Compuerta cerrada. Falta:"),
+    el("ul", {}, abierta ? [] : E.compuerta.map((x) => el("li", {}, x))),
+    el("div", { class: "fila revisor" }, nombre,
+      el("button", { onclick: () => accion("/api/aplicar", {}) }, "Aplicar decisiones"),
+      el("button", { class: "primario", onclick: () => { try { localStorage.setItem("revisor", nombre.value); } catch (e) {} accion("/api/aprobar", { revisor: nombre.value }); } }, "Aprobar lectura")),
+    el("p", { class: "stat" }, "Las marcas de error no cierran ni abren la compuerta: sirven para mejorar el algoritmo.")];
+}
+function abrirDialogo(id) {
+  const d = $(id);
+  aplicarModo();
+  if (id === "dlg-consumo") $("consumo-cuerpo").replaceChildren(...tablaConsumo());
+  if (id === "dlg-cierre") $("cierre-cuerpo").replaceChildren(...cierre());
+  if (!d.open) d.showModal();
+}
+
+// ---- la página: imagen, zoom, arrastre y cajas ----
+const ZOOMS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const DPI_IMAGEN = 150;  // revision.DPI_PAGINA: 100 % es el tamaño real de la hoja en pantalla
+function base() {
+  const img = $("img-pagina"), tam = (P.paginas || {})[String(UI.pagina)];
+  const w = img.naturalWidth || (tam ? tam[0] * DPI_IMAGEN / 72 : 1275), h = img.naturalHeight || (tam ? tam[1] * DPI_IMAGEN / 72 : 1950);
+  return { w: w * 96 / DPI_IMAGEN, h: h * 96 / DPI_IMAGEN };
+}
+function escalaActual() {
+  const b = base(), l = $("lienzo");
+  const aw = Math.max(120, l.clientWidth - 34), ah = Math.max(120, l.clientHeight - 34);
+  if (UI.zoom.modo === "ancho") return aw / b.w;
+  if (UI.zoom.modo === "pagina") return Math.min(aw / b.w, ah / b.h);
+  return UI.zoom.valor;
+}
+function aplicarZoom(centro) {
+  const l = $("lienzo"), hoja = $("hoja");
+  const cx = centro ? (l.scrollLeft + l.clientWidth / 2 - hoja.offsetLeft) / Math.max(1, hoja.offsetWidth) : null;
+  const cy = centro ? (l.scrollTop + l.clientHeight / 2 - hoja.offsetTop) / Math.max(1, hoja.offsetHeight) : null;
+  const z = escalaActual();
+  hoja.style.width = `${Math.round(base().w * z)}px`;
+  $("zoom-valor").textContent = `${Math.round(z * 100)} %`;
+  $("zoom-ancho").classList.toggle("activo", UI.zoom.modo === "ancho");
+  $("zoom-pagina").classList.toggle("activo", UI.zoom.modo === "pagina");
+  if (centro) { l.scrollLeft = hoja.offsetLeft + cx * hoja.offsetWidth - l.clientWidth / 2; l.scrollTop = hoja.offsetTop + cy * hoja.offsetHeight - l.clientHeight / 2; }
+}
+function fijarZoom(modo, valor) { UI.zoom = { modo, valor: valor || escalaActual() }; guardarUI(); aplicarZoom(true); }
+function zoomPaso(dir) {
+  const z = escalaActual();
+  let nuevo = dir > 0 ? ZOOMS.find((x) => x > z + 0.005) : [...ZOOMS].reverse().find((x) => x < z - 0.005);
+  if (nuevo == null) nuevo = dir > 0 ? ZOOMS[ZOOMS.length - 1] : ZOOMS[0];
+  fijarZoom("libre", nuevo);
+}
+function mostrarPagina(arriba) {
+  const n = UI.pagina, img = $("img-pagina"), src = q(`/paginas/p${String(n).padStart(3, "0")}.png`);
+  if (img.dataset.n !== String(n)) {
+    const tam = (P.paginas || {})[String(n)];  // el alto queda reservado mientras carga: las cajas no saltan
+    if (tam) { img.width = Math.round(tam[0] * DPI_IMAGEN / 72); img.height = Math.round(tam[1] * DPI_IMAGEN / 72); }
+    img.dataset.n = String(n); img.src = src; img.alt = `Página ${n} del PDF`;
+  }
+  $("abrir-sola").href = src;
+  $("pag-num").value = String(n); $("pag-num").max = String(E.n_paginas); $("pag-total").textContent = String(E.n_paginas);
+  $("pag-ant").disabled = n <= 1; $("pag-sig").disabled = n >= E.n_paginas;
+  aplicarZoom(false); pintarCajas();
+  if (arriba) $("lienzo").scrollTo(0, 0);
+  if (n < E.n_paginas) new Image().src = q(`/paginas/p${String(n + 1).padStart(3, "0")}.png`);
+}
+function cambiarPagina(n, arriba = true) {
+  n = limitar(n);
+  if (n === UI.pagina) return;
+  UI.pagina = n; cursor = null; guardarUI(); guardar(clavePagina(), n);
+  history.replaceState(null, "", `${location.pathname}${location.search}#p${n}`);
+  pintar(); mostrarPagina(arriba);
+  if (arriba) $("texto-cuerpo").scrollTop = 0;
+}
+function cajasDePagina(p) {
+  const pref = `p${String(p.n).padStart(3, "0")}-`, L = [];
+  const abiertasApartado = new Set(E.esquema.dudas.filter((d) => !d.decision).flatMap((d) => d.bloques));
+  const marcados = new Set(E.correcciones.map((c) => c.objetivo));
+  const dudaAbierta = new Set(E.dudas.filter((d) => !d.decision).map((d) => d.id));
+  for (const b of p.bloques) {
+    let clase = b.dudas.some((id) => dudaAbierta.has(id)) || abiertasApartado.has(b.id) ? "duda" : marcados.has(b.id) ? "marcada" : (b.uniones || []).length ? "unida" : "";
+    if (modoEt()) {  // en este modo la caja cuenta lo que dice la etiqueta final del bloque
+      const r = etiquetaFinal(b.id);
+      clase = r ? { si: "etsi", no: "etno", duda: "etduda" }[r.compromiso] : "";
+    }
+    for (const parte of (b.partes || [b.id]).filter((x) => x.startsWith(pref))) L.push({ parte, sel: b.id, clase });
+  }
+  for (const c of p.continuaciones || []) for (const parte of c.partes) L.push({ parte, sel: c.id, clase: marcados.has(c.id) ? "marcada" : "unida" });
+  for (const x of p.quitados) L.push({ parte: x.id, sel: x.id, clase: "quitada" + (marcados.has(x.id) ? " marcada" : "") });
+  for (const t of p.timbres || []) L.push({ parte: t.id, sel: t.id, clase: "timbre" + (t.texto || t.descartado ? "" : " duda") });
+  return L;
+}
+function pintarCajas() {
+  const p = E.paginas[UI.pagina - 1], capa = $("capa"), nodos = [];
+  for (const c of cajasDePagina(p)) {
+    const pos = (P.cajas || {})[c.parte];
+    if (!Array.isArray(pos) || pos.length !== 5 || pos[0] !== p.n || !pos.slice(1).every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) continue;
+    const [, x0, y0, x1, y1] = pos;
+    const d = el("div", { class: `caja ${c.clase}`, "data-sel": c.sel, title: c.parte === c.sel ? c.sel : `${c.parte} (parte de ${c.sel})` });
+    d.style.left = `${x0 * 100}%`; d.style.top = `${y0 * 100}%`;
+    d.style.width = `${(x1 - x0) * 100}%`; d.style.height = `${(y1 - y0) * 100}%`;
+    nodos.push(d);
+  }
+  capa.replaceChildren(...nodos);
+  capa.classList.toggle("todas", UI.cajas);
+  $("ver-cajas").setAttribute("aria-pressed", String(UI.cajas));
+  $("ver-cajas").classList.toggle("activo", UI.cajas);
+  $("leyenda").hidden = !UI.cajas || modoEt();
+  $("leyenda-et").hidden = !UI.cajas || !modoEt();
+  marcarSeleccion();
+}
+
+// ---- selección: el texto y la página se señalan entre sí ----
+function marcarSeleccion() {
+  for (const n of document.querySelectorAll(".sel")) n.classList.remove("sel");
+  for (const n of document.querySelectorAll(".hover")) n.classList.remove("hover");
+  if (sel) for (const n of document.querySelectorAll(`[data-sel="${CSS.escape(sel)}"]`)) n.classList.add("sel");
+  if (hover) for (const n of document.querySelectorAll(`[data-sel="${CSS.escape(hover)}"]`)) n.classList.add("hover");
+}
+function seleccionar(clave, desde) {
+  sel = clave;
+  if (desde !== "cola") cursor = null;  // D y C siguen desde lo que la persona eligió a mano
+  if (clave) {  // ver un bloque cuenta como ver lo que el código decidió sobre él
+    let cambio = false;
+    for (const x of elementos()) if (x.grupo === "codigo" && selDe(x.objetivo) === clave && !vistos.has(x.clave)) { vistos.add(x.clave); cambio = true; }
+    if (cambio) { guardarVistos(); const L = elementos(); pintarBarra(L); pintarLateral(L); }
+  }
+  if (modoEt()) {  // el panel de etiquetas cuelga del bloque elegido: hay que volver a dibujar el texto
+    const t = $("texto-cuerpo"), y = t.scrollTop;
+    pintarTexto(elementos());
+    t.scrollTop = y;
+  }
+  marcarSeleccion();
+  if (!clave) return;
+  const enTexto = $("lista").querySelector(`[data-sel="${CSS.escape(clave)}"]`);
+  if (desde !== "texto" && enTexto) enTexto.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (desde !== "hoja") desplazarACaja(clave);
+}
+function desplazarACaja(clave) {
+  const caja = $("capa").querySelector(`[data-sel="${CSS.escape(clave)}"]`);
+  if (!caja) return;
+  const l = $("lienzo"), hoja = $("hoja");
+  const top = hoja.offsetTop + caja.offsetTop, left = hoja.offsetLeft + caja.offsetLeft;
+  const vertical = top >= l.scrollTop + 20 && top + caja.offsetHeight <= l.scrollTop + l.clientHeight - 20;
+  const horizontal = left >= l.scrollLeft && left + Math.min(caja.offsetWidth, l.clientWidth - 40) <= l.scrollLeft + l.clientWidth;
+  if (!vertical || !horizontal) {
+    l.scrollTo({ top: vertical ? l.scrollTop : top - l.clientHeight * 0.3, left: horizontal ? l.scrollLeft : Math.max(0, left - 40), behavior: "smooth" });
+  }
+}
+function iniciarSeleccion() {
+  const cerca = (ev) => ev.target.closest && ev.target.closest("[data-sel]");
+  const interactivo = (ev) => ev.target.closest("button,input,textarea,select,a,label,.corr,.nueva,.panel-et");
+  for (const zona of [$("lista"), $("capa")]) {
+    zona.addEventListener("mouseover", (ev) => { const n = cerca(ev); const k = n ? n.dataset.sel : null; if (k !== hover) { hover = k; marcarSeleccion(); } });
+    zona.addEventListener("mouseleave", () => { hover = null; marcarSeleccion(); });
+  }
+  $("lista").addEventListener("click", (ev) => {
+    const n = cerca(ev);
+    if (!n || interactivo(ev) || String(window.getSelection())) return;  // no robar el clic a un botón ni a quien selecciona texto
+    seleccionar(n.dataset.sel, "texto");
+  });
+  $("lista").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.matches && ev.target.matches("li[data-sel]")) { ev.preventDefault(); seleccionar(ev.target.dataset.sel, "texto"); }
+  });
+  $("capa").addEventListener("click", (ev) => { const n = cerca(ev); if (n && !arrastre.movio) seleccionar(n.dataset.sel, "hoja"); });
+  // Los enlaces #id (índice, chat, avisos) llevan al bloque dentro de la herramienta.
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (!a) return;
+    let id = "";
+    try { id = decodeURIComponent(a.getAttribute("href").slice(1)); } catch (e) { return; }
+    if (!/^[pt]\d/.test(id)) return;
+    ev.preventDefault();
+    for (const d of document.querySelectorAll("dialog[open]")) d.close();
+    irA(id);
+  });
+}
+const arrastre = { activo: false, movio: false };
+function iniciarVisor() {
+  const l = $("lienzo");
+  l.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || ev.target.closest("a,button")) return;
+    Object.assign(arrastre, { activo: true, movio: false, x: ev.clientX, y: ev.clientY, sl: l.scrollLeft, st: l.scrollTop, id: ev.pointerId });
+  });
+  l.addEventListener("pointermove", (ev) => {
+    if (!arrastre.activo || ev.pointerId !== arrastre.id) return;
+    const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
+    if (!arrastre.movio && Math.hypot(dx, dy) < 5) return;
+    if (!arrastre.movio) { arrastre.movio = true; l.setPointerCapture(ev.pointerId); l.classList.add("arrastrando"); }
+    l.scrollLeft = arrastre.sl - dx; l.scrollTop = arrastre.st - dy;
+  });
+  const soltar = () => { if (!arrastre.activo) return; arrastre.activo = false; l.classList.remove("arrastrando"); setTimeout(() => { arrastre.movio = false; }, 0); };
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) l.addEventListener(t, soltar);
+  l.addEventListener("wheel", (ev) => { if (ev.ctrlKey) { ev.preventDefault(); zoomPaso(ev.deltaY < 0 ? 1 : -1); } }, { passive: false });
+  $("img-pagina").addEventListener("load", () => { aplicarZoom(false); if (sel) desplazarACaja(sel); });
+  new ResizeObserver(() => { if (UI.zoom.modo !== "libre") aplicarZoom(false); }).observe(l);
+  $("pag-ant").addEventListener("click", () => cambiarPagina(UI.pagina - 1));
+  $("pag-sig").addEventListener("click", () => cambiarPagina(UI.pagina + 1));
+  $("pag-num").addEventListener("change", (ev) => { cambiarPagina(ev.target.value); ev.target.value = String(UI.pagina); });
+  $("zoom-menos").addEventListener("click", () => zoomPaso(-1));
+  $("zoom-mas").addEventListener("click", () => zoomPaso(1));
+  $("zoom-ancho").addEventListener("click", () => fijarZoom("ancho"));
+  $("zoom-pagina").addEventListener("click", () => fijarZoom("pagina"));
+  $("ver-cajas").addEventListener("click", alternarCajas);
+}
+function alternarCajas() { UI.cajas = !UI.cajas; guardarUI(); pintarCajas(); }
+
+// ---- distribución: panel lateral, ancho del texto y tamaño de la letra ----
+function aplicarDistribucion() {
+  document.body.classList.toggle("sin-lateral", !UI.lateral);
+  $("plegar").setAttribute("aria-pressed", String(UI.lateral));
+  const raiz = document.documentElement.style;
+  if (UI.anchoTexto) raiz.setProperty("--ancho-texto", `${UI.anchoTexto}px`); else raiz.removeProperty("--ancho-texto");
+  raiz.setProperty("--escala-texto", String(UI.escala));
+  $("valor-texto").textContent = `${Math.round(UI.escala * 100)} %`;
+}
+const anchoTextoMax = () => Math.max(340, window.innerWidth - (UI.lateral ? 264 : 0) - 320);
+function fijarAnchoTexto(px) { UI.anchoTexto = px ? Math.round(Math.min(Math.max(px, 320), anchoTextoMax())) : 0; aplicarDistribucion(); }
+function iniciarDistribucion() {
+  Object.assign(UI, recuperar("rca-ui", {}));
+  if (!["paginas", "dudas", "indice"].includes(UI.tab)) UI.tab = "dudas";
+  if (!["lectura", "etiquetas"].includes(UI.modo)) UI.modo = "lectura";
+  if (!UI.zoom || !["ancho", "pagina", "libre"].includes(UI.zoom.modo)) UI.zoom = { modo: "ancho", valor: 1 };
+  if (!Array.isArray(UI.cerrados)) UI.cerrados = ["Texto quitado"];
+  UI.escala = Math.min(Math.max(Number(UI.escala) || 1, 0.8), 2);
+  aplicarDistribucion();
+  const lateral = () => { UI.lateral = !UI.lateral; guardarUI(); aplicarDistribucion(); };
+  $("plegar").addEventListener("click", lateral);
+  for (const b of document.querySelectorAll(".pestanas [role=tab]")) b.addEventListener("click", () => abrirTab(b.dataset.tab));
+  const escala = (d) => { UI.escala = Math.round(Math.min(Math.max(UI.escala + d, 0.8), 2) * 10) / 10; guardarUI(); aplicarDistribucion(); };
+  $("texto-menos").addEventListener("click", () => escala(-0.1));
+  $("texto-mas").addEventListener("click", () => escala(0.1));
+  const d = $("divisor"), panel = document.querySelector(".panel-texto");
+  d.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault(); d.setPointerCapture(ev.pointerId); d.classList.add("arrastrando");
+    const x0 = ev.clientX, w0 = panel.offsetWidth, fin = new AbortController();
+    d.addEventListener("pointermove", (e) => fijarAnchoTexto(w0 - (e.clientX - x0)), { signal: fin.signal });
+    const soltar = () => { fin.abort(); d.classList.remove("arrastrando"); guardarUI(); };
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) d.addEventListener(t, soltar, { signal: fin.signal });
+  });
+  d.addEventListener("keydown", (ev) => {
+    const paso = ev.shiftKey ? 80 : 20, w = panel.offsetWidth;
+    if (ev.key === "ArrowLeft") fijarAnchoTexto(w + paso); else if (ev.key === "ArrowRight") fijarAnchoTexto(w - paso); else return;
+    ev.preventDefault(); ev.stopPropagation(); guardarUI();
+  });
+  d.addEventListener("dblclick", () => { fijarAnchoTexto(0); guardarUI(); });
+  for (const b of document.querySelectorAll("[data-cerrar]")) b.addEventListener("click", () => b.closest("dialog").close());
+  $("abrir-consumo").addEventListener("click", () => abrirDialogo("dlg-consumo"));
+  $("abrir-cierre").addEventListener("click", () => abrirDialogo("dlg-cierre"));
+  $("abrir-atajos").addEventListener("click", () => abrirDialogo("dlg-atajos"));
+  $("sig-duda").addEventListener("click", () => siguiente(modoEt() ? "revisar" : "decidir", 1));
+  $("modo-lectura").addEventListener("click", () => fijarModo("lectura"));
+  $("modo-etiquetas").addEventListener("click", () => fijarModo("etiquetas"));
+  window.addEventListener("resize", () => { if (UI.anchoTexto) fijarAnchoTexto(UI.anchoTexto); });
+  document.addEventListener("keydown", (ev) => {
+    if (!E || ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) { if (ev.key === "Escape") ev.target.blur(); return; }
+    if (document.querySelector("dialog[open]")) return;
+    const teclas = {
+      ArrowLeft: () => cambiarPagina(UI.pagina - 1), ArrowRight: () => cambiarPagina(UI.pagina + 1),
+      r: () => { if (!modoEt()) revisadaYSiguiente(); },
+      d: () => siguiente(modoEt() ? "revisar" : "decidir", 1), D: () => siguiente(modoEt() ? "revisar" : "decidir", -1),
+      c: () => { if (!modoEt()) siguiente("codigo", 1); }, C: () => { if (!modoEt()) siguiente("codigo", -1); },
+      e: alternarModo, s: () => atajoEt("si"), n: () => atajoEt("no"), u: () => atajoEt("duda"),
+      a: () => atajoEt("aceptar"), q: () => atajoEt("quitar"), p: () => atajoEt("apartado"), t: () => atajoEt("par"),
+      "+": () => zoomPaso(1), "=": () => zoomPaso(1), "-": () => zoomPaso(-1), "0": () => fijarZoom("ancho"),
+      b: alternarCajas, l: lateral, "?": () => abrirDialogo("dlg-atajos"), Escape: () => seleccionar(null),
+    };
+    // Las letras valen igual con Bloq Mayús: hacia atrás solo con Mayús.
+    const tecla = /^[a-zA-Z]$/.test(ev.key) ? (ev.shiftKey ? ev.key.toUpperCase() : ev.key.toLowerCase()) : ev.key;
+    const f = teclas[tecla];
+    if (f) { ev.preventDefault(); f(); }
+  });
+}
+
+// ---- modo Etiquetas (fase 2, decisión 0014): la persona revisa lo que propuso la cascada y firma ----
+// Con --a-ciegas el servidor no manda propuesta ni motivos: aquí la persona etiqueta sin ver al modelo.
+const modoEt = () => UI.modo === "etiquetas" && !!E && !!E.etiquetas && !E.etiquetas.error;
+const MOTIVOS = { duda: "el modelo dudó", confianza_baja: "confianza baja", desacuerdo: "el clasificador y el modelo no coinciden",
+  sin_respuesta: "ninguna respuesta válida", muestra: "muestra de control (pasó sin revisión)" };
+const COMP = { si: "Sí", no: "No", duda: "Duda" };
+const parSel = new Map();  // el par «tipo|subtipo» elegido en el selector de cada bloque
+const idEt = (id) => (E.etiquetas.alias || {})[id] || id;  // un bloque unido por una decisión se etiqueta con el del documento final
+function nombreEt(grupo, id) {
+  const x = E.etiquetas.vocabulario[grupo].find((v) => v.id === id);
+  return x ? x.etiqueta : id;
+}
+const parLegible = (tipo, sub) => (tipo ? `${nombreEt("tipos", tipo)}${sub ? ` › ${nombreEt("subtipos", sub)}` : ""}` : "");
+const claveDePar = (r) => (r && r.tipo && r.subtipo ? `${r.tipo}|${r.subtipo}` : "");
+function textoEtiqueta(r) { const par = parLegible(r.tipo, r.subtipo); return COMP[r.compromiso] + (par ? ` · ${par}` : ""); }
+function etiquetaFinal(id) {
+  const e = E.etiquetas.bloques[idEt(id)];
+  if (!e) return null;
+  if (e.decision) return { ...e.decision, quien: "persona" };
+  if (e.propuesta && e.propuesta.compromiso) return { ...e.propuesta, quien: "propuesta" };
+  return null;
+}
+const porRevisar = (e) => !e.decision && (E.etiquetas.a_ciegas || e.revisar);
+function elementosEtiquetas() {
+  const T = E.etiquetas, L = [];
+  for (const id of Object.keys(T.bloques)) {  // el orden del documento
+    const e = T.bloques[id], pagina = paginaPorId[id] || paginaDeId(id) || 1, texto = textoDe[id] || id;
+    if (porRevisar(e)) {
+      L.push({ clave: `por:${id}`, grupo: "revisar", tipo: T.a_ciegas ? "Sin etiqueta" : "Por revisar", objetivo: id, pagina, texto, hecho: false,
+        estado: T.a_ciegas ? "" : (e.motivos || []).map((m) => MOTIVOS[m] || m).join(", ") });
+    } else if (e.decision) {
+      L.push({ clave: `mia:${id}`, grupo: "mias", tipo: "Tu etiqueta", objetivo: id, pagina, texto, hecho: true, estado: textoEtiqueta(e.decision) });
+    }
+  }
+  return L;
+}
+function listaEtiquetas(L) {
+  const T = E.etiquetas, revisar = L.filter((x) => x.grupo === "revisar"), mias = L.filter((x) => x.grupo === "mias");
+  const lista = (xs, vacio) => (xs.length ? el("div", {}, xs.map(itemCola)) : el("p", { class: "vacio" }, vacio));
+  return [
+    T.a_ciegas ? el("p", { class: "aviso-ciegas", role: "note", style: "font-weight:600;margin:.4rem 0" }, "Modo a ciegas: tus etiquetas sirven para medir") : "",
+    el("section", { class: "grupo" }, el("h3", {}, T.a_ciegas ? "Sin etiqueta" : "Por revisar", el("span", { class: "stat" }, `${revisar.length} pendientes`)),
+      el("p", {}, T.a_ciegas ? "Modo a ciegas: no ves lo que propuso el modelo. Etiqueta cada bloque; D salta al siguiente."
+        : "Bloques que la cascada mandó a una persona. D salta al siguiente; al decidir pasan a «Tus etiquetas»."),
+      lista(revisar, T.a_ciegas ? "Todos los bloques tienen tu etiqueta." : "No queda nada por revisar.")),
+    el("section", { class: "grupo" }, el("h3", {}, "Tus etiquetas", el("span", { class: "stat" }, String(mias.length))),
+      lista(mias, "Todavía no etiquetas ningún bloque."))];
+}
+function pintarBarraEt(L) {
+  const T = E.etiquetas, C = T.conteos, B = Object.values(T.bloques);
+  const total = T.a_ciegas ? C.bloques : B.filter((b) => b.revisar).length, hechas = T.a_ciegas ? C.decididos : B.filter((b) => b.revisar && b.decision).length;
+  const pend = L.filter((x) => x.grupo === "revisar").length;
+  $("llenado").style.width = `${total ? (hechas / total) * 100 : 100}%`;
+  $("avance-texto").replaceChildren(el("b", {}, `${hechas}/${total}`), T.a_ciegas ? " bloques etiquetados" : " revisados");
+  $("indicadores").replaceChildren(
+    el("button", { type: "button", class: "indicador " + (pend ? "warn" : "ok"), title: "Bloques que esperan tu etiqueta (D)", onclick: () => siguiente("revisar", 1) },
+      el("b", {}, pend), T.a_ciegas ? " sin etiqueta" : " por revisar"),
+    el("button", { type: "button", class: "indicador", title: "Bloques con tu etiqueta", onclick: () => abrirTab("dudas") }, el("b", {}, C.decididos), " tuyas"),
+    T.a_ciegas ? "" : el("button", { type: "button", class: "indicador", title: "Etiqueta final de todos los bloques: la tuya o, si no hay, la propuesta", onclick: () => abrirTab("dudas") },
+      el("b", {}, C.si), " sí · ", el("b", {}, C.no), " no · ", el("b", {}, C.duda), " duda"));
+  const abierta = T.compuerta.length === 0;
+  $("abrir-cierre").textContent = abierta ? "Cierre · etiquetas firmadas" : "Cierre";
+  $("abrir-cierre").className = abierta ? "cierre-abierta" : "";
+  const c = E.consumo.total;
+  $("abrir-consumo").title = `${fmt(c.tokens_entrada + c.tokens_salida + c.tokens_cache_escritos + c.tokens_cache_leidos)} tokens · ${usd(c.costo_usd)} · ${c.seg_cpu.toFixed(1)} s CPU`;
+}
+function cierreEt() {
+  const T = E.etiquetas, abierta = T.compuerta.length === 0;
+  let previo = "";
+  try { previo = localStorage.getItem("revisor") || ""; } catch (e) {}
+  const nombre = el("input", { type: "text", id: "revisor", placeholder: "Tu nombre", "aria-label": "Nombre del revisor", value: previo });
+  return [
+    el("p", { class: abierta ? "abierta" : "cerrada" }, abierta ? "Compuerta abierta: las etiquetas están firmadas." : "Compuerta cerrada. Falta:"),
+    el("ul", {}, abierta ? [] : T.compuerta.map((x) => el("li", {}, x))),
+    T.a_ciegas ? el("p", { class: "stat" }, "Modo a ciegas: aquí no se firma. Tus decisiones quedan en revision_etiquetas.json; para revisar y firmar abre el revisor sin --a-ciegas.")
+      : el("div", { class: "fila revisor" }, nombre,
+        el("button", { class: "primario", onclick: () => { try { localStorage.setItem("revisor", nombre.value); } catch (e) {} accion("/api/etiquetas/aprobar", { revisor: nombre.value }); } }, "Firmar etiquetas")),
+    el("p", { class: "stat" }, "Para firmar hace falta la lectura aprobada y todo lo marcado «por revisar» con tu decisión; ningún bloque puede quedar en duda. " +
+      "Para exportar: rca-abierto exportar <carpeta> --destino <carpeta>.")];
+}
+function bloqueEt(b, enFila) {
+  const id = idEt(b.id), e = E.etiquetas.bloques[id];
+  const li = el("li", { class: "bloque" + (e && porRevisar(e) ? " duda" : ""), id: b.id, "data-sel": b.id, tabindex: "0" });
+  li.append(el("span", { class: "id" }, enFila ? `${b.id} · col. ${b.columna}` : b.id), el("span", { class: "texto" }, ...textoConRemisiones(b)));
+  if (!e) return li;
+  const r = etiquetaFinal(b.id);
+  li.append(el("div", { class: "fila" },
+    e.titulo ? el("span", { class: "et-chip atributo", title: "El bloque abre un apartado" }, "Título") : "",
+    r ? el("span", { class: `et-chip ${r.compromiso} ${r.quien}`, title: r.quien === "persona" ? "Tu decisión" : "Propuesta de la cascada: todavía no la decides tú" },
+      (r.quien === "persona" ? "Tú: " : "Propuesta: ") + textoEtiqueta(r)) : el("span", { class: "et-chip pendiente" }, "Sin etiqueta"),
+    r && r.quien === "propuesta" && e.revisar ? el("span", { class: "et-chip pendiente" }, "Por revisar") : "",
+    id !== b.id ? el("span", { class: "et-chip atributo", title: "Una decisión de la lectura unió este bloque con otro" }, `Unido con ${id}`) : ""));
+  if (sel === b.id) li.append(panelEt(id, e));
+  return li;
+}
+function panelEt(id, e) {
+  const T = E.etiquetas, V = T.vocabulario, d = e.decision, p = T.a_ciegas ? null : e.propuesta;
+  const valor = parSel.has(id) ? parSel.get(id) : claveDePar(d) || claveDePar(p);
+  const selector = el("select", { id: "sel-par", "aria-label": "Tipo y subtipo (elegir uno marca «Sí»)", title: "Tipo y subtipo: elegir uno marca «Sí» (T)" },
+    el("option", { value: "" }, "Tipo › subtipo…"),
+    V.tipos.map((t) => el("optgroup", { label: t.etiqueta }, V.combinaciones.filter((c) => c[0] === t.id).map(([tp, st]) =>
+      el("option", { value: `${tp}|${st}`, selected: valor === `${tp}|${st}` }, nombreEt("subtipos", st))))));
+  selector.addEventListener("change", () => elegirPar(id, selector.value));
+  const boton = (comp, texto, tecla) => el("button", { type: "button", class: `${comp}${d && d.compromiso === comp ? " activo" : ""}`,
+    "aria-pressed": String(!!d && d.compromiso === comp), onclick: () => decidirEt(id, comp) }, texto, el("kbd", {}, tecla));
+  const quePropone = !p ? el("div", { class: "stat" }, "A ciegas: sin propuesta del modelo.") : el("div", { class: "que-propone" },
+    el("b", {}, "Propuesta"), ` (${p.nivel || "cascada"}${p.confianza ? `, confianza ${typeof p.confianza === "number" ? p.confianza.toFixed(2) : p.confianza}` : ""}): ${p.compromiso ? textoEtiqueta(p) : "sin respuesta"}. `,
+    e.revisar ? `Va a revisión: ${(e.motivos || []).map((m) => MOTIVOS[m] || m).join(", ") || "sin motivo anotado"}.` : "La cascada la dejó pasar sin pedir revisión.");
+  const ap = e.apartado;
+  const idsAp = ap ? Object.keys(T.bloques).filter((i) => T.bloques[i].apartado === ap || (T.bloques[i].ruta || []).includes(ap)) : [];
+  const faltan = idsAp.filter((i) => !T.bloques[i].decision).length, completo = !!ap && T.apartados_completos.includes(ap);
+  const marcaAp = ap && apartados()[ap] ? apartados()[ap].marca : ap;
+  return el("div", { class: "panel-et", "aria-label": `Etiqueta del bloque ${id}` },
+    quePropone,
+    el("div", { class: "botones" }, boton("si", "Sí", "S"), boton("no", "No", "N"), boton("duda", "Duda", "U"), selector),
+    el("div", { class: "botones" },
+      p && p.compromiso ? el("button", { type: "button", onclick: () => accion("/api/etiquetas/aceptar", { bloque: id }) }, "Aceptar propuesta", el("kbd", {}, "A")) : "",
+      d ? el("button", { type: "button", onclick: () => quitarEt(id) }, "Quitar mi etiqueta", el("kbd", {}, "Q")) : ""),
+    ap ? el("label", { class: "completo", title: "Marca que etiquetaste todos los bloques del apartado: sirve para medir cuántos compromisos se encuentran" },
+      el("input", { type: "checkbox", id: "chk-apartado", checked: completo, disabled: !completo && faltan > 0,
+        onchange: async (ev) => { if (!(await accion("/api/etiquetas/apartado", { apartado: ap, completo: ev.target.checked }))) pintar(); } }),
+      `Apartado completo (${marcaAp})`, el("kbd", {}, "P"),
+      el("span", { class: "stat" }, completo ? `etiquetaste los ${idsAp.length} bloques` : faltan ? `faltan ${faltan} de ${idsAp.length} bloques con tu etiqueta` : `${idsAp.length} bloques, todos con tu etiqueta`)) : "");
+}
+async function etiquetar(id, compromiso, tipo = null, subtipo = null) {
+  const ok = await accion("/api/etiquetas/fijar", { bloque: id, compromiso, tipo, subtipo });
+  if (ok) parSel.delete(id);
+  return ok;
+}
+const quitarEt = (id) => etiquetar(id, "");
+function decidirEt(id, comp) {
+  const e = E.etiquetas.bloques[id], valor = parSel.has(id) ? parSel.get(id) : claveDePar(e.decision) || claveDePar(E.etiquetas.a_ciegas ? null : e.propuesta);
+  if (comp === "no") return etiquetar(id, "no");
+  if (!valor) {
+    if (comp === "duda") return etiquetar(id, "duda");
+    avisar("Elige tipo y subtipo para marcar «Sí».", true);
+    const s = $("sel-par"); if (s) s.focus();
+    return;
+  }
+  const [tipo, subtipo] = valor.split("|");
+  return etiquetar(id, comp, tipo, subtipo);
+}
+function elegirPar(id, valor) {
+  if (!valor) { parSel.delete(id); return; }
+  parSel.set(id, valor);
+  const d = E.etiquetas.bloques[id].decision;
+  decidirEt(id, d && d.compromiso === "duda" ? "duda" : "si");  // elegir un par es decir «Sí» (o dejar la duda con su par tentativo)
+}
+function bloqueElegido() {
+  const id = sel ? idEt(selDe(sel)) : null;
+  if (id && E.etiquetas.bloques[id]) return id;
+  avisar("Elige primero un bloque del texto o de la hoja.", true);
+  return null;
+}
+function atajoEt(accionEt) {
+  if (!modoEt()) return;
+  const id = bloqueElegido();
+  if (!id) return;
+  const e = E.etiquetas.bloques[id];
+  if (accionEt === "si" || accionEt === "no" || accionEt === "duda") decidirEt(id, accionEt);
+  else if (accionEt === "quitar") { if (e.decision) quitarEt(id); }
+  else if (accionEt === "aceptar") {
+    if (E.etiquetas.a_ciegas) avisar("A ciegas no hay propuesta que aceptar.", true);
+    else if (!e.propuesta || !e.propuesta.compromiso) avisar("Este bloque no tiene propuesta.", true);
+    else accion("/api/etiquetas/aceptar", { bloque: id });
+  } else if (accionEt === "apartado") { const c = $("chk-apartado"); if (c && !c.disabled) c.click(); else avisar("Para marcar el apartado completo, etiqueta antes todos sus bloques.", true); }
+  else if (accionEt === "par") { const s = $("sel-par"); if (s) s.focus(); }
+}
+function fijarModo(modo) {
+  if (modo === "etiquetas" && !(E && E.etiquetas && !E.etiquetas.error)) { avisar("Esta carpeta no tiene etiquetas.json: corre primero «rca-abierto etiquetar».", true); return; }
+  UI.modo = modo; cursor = null; guardarUI(); pintar();
+}
+function alternarModo() { fijarModo(modoEt() ? "lectura" : "etiquetas"); }
+function aplicarModo() {
+  const hay = !!(E && E.etiquetas && !E.etiquetas.error);
+  const et = modoEt();
+  $("modos").hidden = !hay;
+  for (const [id, activo] of [["modo-lectura", !et], ["modo-etiquetas", et]]) { $(id).setAttribute("aria-pressed", String(activo)); $(id).classList.toggle("activo", activo); }
+  $("producto").textContent = et ? "rca-abierto · revisión de etiquetas" : "rca-abierto · revisión de lectura";
+  document.title = et ? "Revisión de etiquetas · rca-abierto" : "Revisión de lectura · rca-abierto";
+  const ciegas = et && E.etiquetas.a_ciegas;
+  $("sig-duda").replaceChildren(et ? (ciegas ? "Siguiente sin etiqueta" : "Siguiente por revisar") : "Siguiente duda", el("kbd", {}, "D"));
+  $("sig-duda").title = et ? "Ir al siguiente bloque que espera tu etiqueta (D)" : "Ir a la siguiente duda por decidir (D)";
+  $("dlg-cierre-t").textContent = et ? "Cierre de la fase 2: etiquetas" : "Cierre de la fase 1";
+}
+
+function pintar() {
+  if (!E) return;
+  aplicarModo();
+  indexar();
+  const L = elementos();
+  const t = $("texto-cuerpo"), y = t.scrollTop;
+  pintarBarra(L); pintarLateral(L); pintarTexto(L); pintarCajas();
+  t.scrollTop = y;
+  if ($("dlg-cierre").open) $("cierre-cuerpo").replaceChildren(...cierre());
+  if ($("dlg-consumo").open) $("consumo-cuerpo").replaceChildren(...tablaConsumo());
+  pintarChat();
+}
+
+// ---- Chat de revisión: Haiku confirma al tiro; la ronda completa va a la sesión de desarrollo (Opus) ----
+let chatObjetivo = null;  // bloque elegido con «Comentar en el chat»
+let chatOcupado = false;  // esperando a Haiku
+let chatSondeo = null;    // consulta periódica mientras una ronda espera la respuesta de Opus
+let chatSinConexion = false;
+let chatVersion = 0;      // sube con cada respuesta del servidor: un sondeo que vuelve tarde no pisa algo más nuevo
+function chatAbierto(abrir) {
+  const c = $("chat");
+  if (abrir !== undefined) { c.dataset.abierto = String(abrir); guardar("rca-chat", abrir ? 1 : 0); }
+  const abierto = c.dataset.abierto === "true";
+  $("chat-barra").setAttribute("aria-expanded", String(abierto));
+  $("chat-flecha").textContent = abierto ? "▼" : "▲";
+  return abierto;
+}
+function comentar(id) {
+  chatObjetivo = id; chatAbierto(true); pintarContexto();
+  $("chat-texto").focus();
+}
+function pintarContexto() {
+  const caja = $("chat-contexto");
+  if (chatObjetivo) {
+    caja.replaceChildren("Se envía sobre el bloque ", el("a", { href: `#${chatObjetivo}` }, chatObjetivo),
+      el("button", { type: "button", "aria-label": "Quitar el bloque", onclick: () => { chatObjetivo = null; pintarContexto(); } }, "✕"));
+  } else {
+    caja.replaceChildren(E ? `Se envía con la página ${UI.pagina} (la que estás mirando). Para hablar de un bloque, usa «Comentar en el chat».` : "");
+  }
+}
+function mensajeChat(m, pendientes) {
+  const meta = m.medicion ? el("span", { class: "meta" },
+    `${m.medicion.modelo} (${m.medicion.esfuerzo}) · ${fmt((m.medicion.tokens_entrada || 0) + (m.medicion.tokens_salida || 0) + (m.medicion.tokens_cache || 0))} tokens · ${usd(m.medicion.costo_usd || 0)} · ${m.medicion.seg} s`) : "";
+  if (m.autor === "persona") {
+    const donde = [m.pagina ? `pág. ${m.pagina}` : "", m.objetivo || ""].filter(Boolean).join(" · ");
+    return el("li", { class: "msj persona" }, el("span", { class: "quien" }, `Tú${donde ? " · " + donde : ""}`), m.texto,
+      pendientes.has(m.id) && !chatOcupado ? el("div", { class: "fila" },
+        el("button", { type: "button", onclick: () => pedirRespuesta(m.id) }, "Pedir respuesta a Haiku")) : "");
+  }
+  if (m.autor === "haiku") {
+    const a = m.analisis || {};
+    return el("li", { class: "msj haiku" },
+      el("span", { class: "quien" }, `Haiku entendió · ${(E.tipos_chat || {})[a.tipo] || a.tipo}`), a.entendi || m.texto,
+      a.bloques && a.bloques.length ? el("span", { class: "meta" }, "Bloques: ",
+        ...a.bloques.flatMap((b, i) => [i ? ", " : "", el("a", { href: `#${b}` }, b)])) : "",
+      a.pregunta ? el("div", {}, el("b", {}, "Pregunta: "), a.pregunta) : "", meta);
+  }
+  return el("li", { class: "msj opus" }, el("span", { class: "quien" }, `Claude (Opus) · respuesta a la ronda ${m.ronda}`), m.texto);
+}
+function pintarChat() {
+  if (!E || !E.chat) return;
+  const C = E.chat, pendientes = new Set(C.sin_respuesta);
+  const lista = $("chat-mensajes");
+  const abajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+  const nodos = [];
+  for (let n = 1; n <= C.ronda_abierta; n++) {
+    const ronda = C.rondas.find((r) => r.n === n);
+    nodos.push(...C.mensajes.filter((m) => m.ronda === n && m.autor !== "opus").map((m) => mensajeChat(m, pendientes)));
+    if (ronda) {
+      nodos.push(el("li", { class: "separador" }, `Ronda ${n} enviada a Claude (Opus) · ${new Date(ronda.fecha).toLocaleString("es-CL")}` +
+        (ronda.estado === "enviada" ? " · esperando respuesta…" : "")));
+      nodos.push(...C.mensajes.filter((m) => m.ronda === n && m.autor === "opus").map((m) => mensajeChat(m, pendientes)));
+    }
+  }
+  if (chatOcupado) nodos.push(el("li", { class: "separador" }, "Haiku está leyendo…"));
+  if (!nodos.length) nodos.push(el("li", { class: "separador" }, "Cuenta lo que ves en la página. Haiku te dice qué entendió; al enviar la ronda, Claude (Opus) la convierte en tests y reglas nuevas."));
+  lista.replaceChildren(...nodos);
+  if (abajo) lista.scrollTop = lista.scrollHeight;
+  const esperando = C.rondas.filter((r) => r.estado === "enviada").length;
+  const enRonda = C.mensajes.filter((m) => m.ronda === C.ronda_abierta).length;
+  $("chat-resumen").textContent = `ronda ${C.ronda_abierta} · ${enRonda} mensajes` + (esperando ? " · esperando a Opus" : "") +
+    (chatSinConexion ? " · sin conexión con el servidor" : "") + (C.error ? ` · ${C.error}` : "");
+  $("chat-ronda").disabled = chatOcupado;  // la respuesta de Haiku debe entrar en la ronda
+  const costo = C.mensajes.reduce((s, m) => s + ((m.medicion || {}).costo_usd || 0), 0);
+  const respuestas = C.mensajes.filter((m) => m.autor === "haiku").length;
+  $("chat-consumo").textContent = respuestas ? `Haiku respondió ${respuestas} ${respuestas === 1 ? "vez" : "veces"} · ${usd(costo)}` : "";
+  $("chat-enviar").disabled = chatOcupado;
+  pintarContexto();
+  sondearSiHaceFalta(esperando > 0);
+}
+function sondearSiHaceFalta(hace) {
+  if (hace && !chatSondeo) {
+    chatSondeo = setInterval(async () => {
+      if (chatOcupado) return;  // una respuesta vieja no debe pisar lo que se está enviando
+      const version = chatVersion;
+      let chat = null;
+      try { const r = await fetch(q("/api/chat")); if (r.ok) chat = await r.json(); } catch (e) {}
+      const caido = chat === null;
+      if (caido !== chatSinConexion) { chatSinConexion = caido; pintarChat(); }
+      if (chat && !chatOcupado && version === chatVersion && JSON.stringify(chat) !== JSON.stringify(E.chat)) {
+        E.chat = chat; chatVersion++; pintarChat();
+      }
+    }, 15000);
+  } else if (!hace && chatSondeo) { clearInterval(chatSondeo); chatSondeo = null; }
+}
+async function pedirRespuesta(id) {
+  chatOcupado = true; pintarChat();
+  try { await llamar("/api/chat/responder", { id }); }
+  catch (e) { avisar(`Haiku no respondió: ${e.message}. Tu mensaje quedó guardado.`); }
+  finally { chatOcupado = false; pintarChat(); }
+}
+async function enviarChat(ev) {
+  ev.preventDefault();
+  const caja = $("chat-texto");
+  const texto = caja.value.trim();
+  if (!texto || chatOcupado) return;  // mientras Haiku responde, el texto se queda en la caja
+  const cuerpo = chatObjetivo ? { texto, objetivo: chatObjetivo } : { texto, pagina: UI.pagina };
+  caja.value = "";  // se vacía antes: lo que se escriba mientras viaja el mensaje no se pierde
+  chatOcupado = true; pintarChat();  // un segundo Enter no cruza su respuesta con la de este mensaje
+  let creado = null;
+  try { creado = (await llamar("/api/chat", cuerpo)).creado; }
+  catch (e) {
+    caja.value = caja.value ? `${texto}\n${caja.value}` : texto; avisar(e.message);
+    chatOcupado = false; pintarChat(); return;
+  }
+  chatObjetivo = null;
+  await pedirRespuesta(creado);
+}
+function iniciarChat() {
+  chatAbierto(recuperar("rca-chat", 0) === 1);
+  $("chat-barra").addEventListener("click", () => chatAbierto(!chatAbierto()));
+  $("chat-form").addEventListener("submit", enviarChat);
+  $("chat-texto").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) enviarChat(ev);
+  });
+  $("chat-ronda").addEventListener("click", async () => {
+    try {
+      await llamar("/api/chat/ronda", {});
+      const ultima = E.chat.rondas[E.chat.rondas.length - 1];
+      avisar(`Ronda ${ultima.n} enviada. Claude (Opus) la va a procesar; la respuesta aparecerá aquí.`, true);
+    } catch (e) { avisar(e.message); }
+  });
+}
+iniciarDistribucion();
+iniciarVisor();
+iniciarSeleccion();
+iniciarChat();
+cargar();
+</script>
+</body></html>

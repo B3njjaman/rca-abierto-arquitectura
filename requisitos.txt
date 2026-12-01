@@ -1,0 +1,5 @@
+# Todo lo que se usa, con version fija. Instalar con --no-deps: PyMuPDF pide ademas numpy, onnxruntime y
+# otros para su analisis de diseno (pymupdf.layout), que este programa no usa.
+pymupdf==2.0
+openpyxl==3.1.5
+et_xmlfile==2.0.0
