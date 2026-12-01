@@ -1,0 +1,11 @@
+{
+  "compania": "Compañía de Ejemplo",
+  "proyecto": "Proyecto de Ejemplo",
+  "instrumento": "RCA N° 000/2000",
+  "prefijo_id": "EJ",
+  "areas": ["Área de operación", "Caminos", "Campamento", "Toda la faena"],
+  "organizacion": {
+    "Medio Físico": { "gerencia": "Gerencia de ejemplo", "superintendencia": "Superintendencia de ejemplo" },
+    "Medio Biótico": { "gerencia": "Gerencia de ejemplo", "superintendencia": "Superintendencia de ejemplo" }
+  }
+}

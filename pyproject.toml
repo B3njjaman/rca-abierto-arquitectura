@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rca-abierto"
+version = "0.1.0"
+description = "Compromisos ambientales de una RCA chilena, literales, completos y medibles."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Benjamín Campos" }]
+# PyMuPDF va fijo: es la versión con que se probó la lectura; otra puede cambiar cómo se lee un PDF.
+# PyMuPDF 2.0 pide además numpy, onnxruntime y otros para su análisis de diseño (pymupdf.layout), que la lectura no
+# usa: da lo mismo sin ellos. Se pueden omitir instalando con --no-deps.
+dependencies = ["pymupdf==2.0", "openpyxl>=3.1,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+skill = ["openpyxl>=3.1", "scikit-learn>=1.4"]
+grafo = ["langgraph>=1.0", "langgraph-checkpoint-sqlite>=3"]
+
+[project.scripts]
+rca-abierto = "rca_abierto.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rca_abierto = ["web/*.html", "perfiles/publico/*.json", "perfiles/publico/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

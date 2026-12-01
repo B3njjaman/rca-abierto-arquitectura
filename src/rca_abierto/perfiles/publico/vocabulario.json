@@ -1,0 +1,150 @@
+{
+  "nombre": "publico",
+  "version": "v1",
+  "fuente": "Decreto Supremo 40/2012 del Ministerio del Medio Ambiente, Reglamento del Sistema de Evaluación de Impacto Ambiental, texto vigente en leychile.cl (consultado el 2026-10-31)",
+  "nota": "Solo categorías con fuente legal. Las marcadas con interpretacion=true ubican una categoría legal dentro de un tipo del art. 60 por decisión del proyecto, no porque el reglamento lo diga.",
+  "tipos": {
+    "norma": {
+      "etiqueta": "Norma",
+      "cita": "DS 40, art. 60 d.1 y art. 106",
+      "definicion": "Una norma a la que debe ajustarse la ejecución del proyecto, en todas sus fases, incluidos los permisos ambientales sectoriales (art. 60 d.1)."
+    },
+    "condicion": {
+      "etiqueta": "Condición o exigencia",
+      "cita": "DS 40, art. 60 d.2 y art. 106",
+      "definicion": "Una condición o exigencia que debe cumplirse para ejecutar el proyecto en todas sus fases, y las condiciones bajo las cuales se otorgan los permisos ambientales sectoriales (art. 60 d.2)."
+    },
+    "medida": {
+      "etiqueta": "Medida",
+      "cita": "DS 40, art. 60 d.3 y arts. 98 a 100",
+      "definicion": "Una medida de mitigación, reparación o compensación de un efecto adverso (art. 60 d.3; en la práctica, de un Estudio de Impacto Ambiental)."
+    },
+    "seguimiento": {
+      "etiqueta": "Seguimiento",
+      "cita": "DS 40, art. 60 d.4 y art. 105",
+      "definicion": "Las mediciones, análisis y demás datos que el titular debe entregar para el seguimiento y la fiscalización del cumplimiento de las normas, condiciones y medidas (art. 60 d.4)."
+    }
+  },
+  "subtipos": {
+    "forma_de_cumplimiento_normativa": {
+      "etiqueta": "Forma de cumplimiento de la normativa ambiental",
+      "cita": "DS 40, art. 44 j) y art. 56 h)",
+      "definicion": "Cómo el proyecto cumple una norma ambiental aplicable: la norma, la fase, la parte u obra y la forma de cumplimiento.",
+      "interpretacion": false
+    },
+    "permiso_ambiental_sectorial": {
+      "etiqueta": "Permiso ambiental sectorial",
+      "cita": "DS 40, art. 60 d.1 y d.2, art. 107, art. 44 m) y art. 56 i)",
+      "definicion": "Un permiso ambiental sectorial del Título VII que aplica al proyecto, la parte u obra que lo requiere, o una condición o exigencia para otorgarlo.",
+      "interpretacion": false
+    },
+    "descripcion_de_proyecto": {
+      "etiqueta": "Aspecto de la descripción de proyecto",
+      "cita": "DS 40, art. 44 d) y l), art. 56 d) y art. 60 d.6",
+      "definicion": "Un aspecto relevante de la descripción del proyecto que quedó fijado al evaluarlo: ubicación, partes y obras, capacidad, vida útil, emisiones y efluentes, residuos, sustancias, insumos, mano de obra, calendario. Lo que se describió es lo que se aprobó, y la ficha del art. 44 l) lo lista para la fiscalización.",
+      "interpretacion": true,
+      "nota_interpretacion": "El reglamento pide estos aspectos en el informe consolidado (arts. 44 d y 56 d) y en la ficha para fiscalizar (art. 44 l, que la RCA incluye por el art. 60 d.6). Ubicarlos como condición del art. 60 d.2 es una lectura del proyecto."
+    },
+    "compromiso_ambiental_voluntario": {
+      "etiqueta": "Compromiso ambiental voluntario",
+      "cita": "DS 40, art. 18 m), art. 19 d), art. 44 k) y art. 56 j)",
+      "definicion": "Un compromiso que el titular propuso sin que la legislación lo exija, con lugar, momento e indicador de cumplimiento cuando corresponde.",
+      "interpretacion": true,
+      "nota_interpretacion": "Los arts. 44 k) y 56 j) los nombran junto a las condiciones o exigencias; se ubican en el tipo condición."
+    },
+    "plan_de_contingencias_y_emergencias": {
+      "etiqueta": "Plan de prevención de contingencias y de emergencias",
+      "cita": "DS 40, arts. 103 y 104, art. 44 h) y art. 56 g)",
+      "definicion": "Una acción para evitar o reducir una situación de riesgo o contingencia, o para controlar una emergencia, incluido el aviso a la Superintendencia cuando ocurre.",
+      "interpretacion": true,
+      "nota_interpretacion": "El reglamento las llama «medidas relevantes» de esos planes, pero no son medidas del art. 60 d.3; se ubican en el tipo condición."
+    },
+    "otra_condicion": {
+      "etiqueta": "Otra condición o exigencia",
+      "cita": "DS 40, art. 60 d.2",
+      "definicion": "Una condición o exigencia que no calza en los subtipos anteriores: por ejemplo, una condición que impuso un órgano sectorial al pronunciarse, una responsabilidad del titular o una restricción de operación.",
+      "interpretacion": false
+    },
+    "mitigacion": {
+      "etiqueta": "Medida de mitigación",
+      "cita": "DS 40, art. 98",
+      "definicion": "Evita o disminuye un efecto adverso del proyecto, en cualquiera de sus fases.",
+      "interpretacion": false
+    },
+    "reparacion": {
+      "etiqueta": "Medida de reparación",
+      "cita": "DS 40, art. 99",
+      "definicion": "Repone un componente del medio ambiente a una calidad similar a la que tenía antes del impacto o, si no es posible, restablece sus propiedades básicas.",
+      "interpretacion": false
+    },
+    "compensacion": {
+      "etiqueta": "Medida de compensación",
+      "cita": "DS 40, art. 100",
+      "definicion": "Produce un efecto positivo alternativo y equivalente a un efecto adverso que no se puede mitigar ni reparar.",
+      "interpretacion": false
+    },
+    "plan_de_seguimiento": {
+      "etiqueta": "Plan de seguimiento de variables ambientales",
+      "cita": "DS 40, art. 105 y art. 60 d.4",
+      "definicion": "Qué componente se mide, dónde, con qué parámetros, límites, frecuencia y método, y cuándo se informan los resultados.",
+      "interpretacion": false
+    },
+    "informacion_a_la_autoridad": {
+      "etiqueta": "Información a la autoridad",
+      "cita": "DS 40, art. 60 d.4",
+      "definicion": "Reportes, informes o avisos que el titular debe entregar para el seguimiento y la fiscalización, fuera de un plan de seguimiento de variables y fuera de una emergencia: por ejemplo, informar el inicio de cada fase.",
+      "interpretacion": true,
+      "nota_interpretacion": "El art. 60 d.4 habla de los datos para el seguimiento y la fiscalización; ubicar aquí los avisos a la Superintendencia es una lectura del proyecto. No es la gestión mínima de inicio del art. 60 d.5, que la RCA define pero no obliga a informar."
+    }
+  },
+  "combinaciones": [
+    {
+      "tipo": "norma",
+      "subtipo": "forma_de_cumplimiento_normativa"
+    },
+    {
+      "tipo": "norma",
+      "subtipo": "permiso_ambiental_sectorial"
+    },
+    {
+      "tipo": "condicion",
+      "subtipo": "permiso_ambiental_sectorial"
+    },
+    {
+      "tipo": "condicion",
+      "subtipo": "descripcion_de_proyecto"
+    },
+    {
+      "tipo": "condicion",
+      "subtipo": "compromiso_ambiental_voluntario"
+    },
+    {
+      "tipo": "condicion",
+      "subtipo": "plan_de_contingencias_y_emergencias"
+    },
+    {
+      "tipo": "condicion",
+      "subtipo": "otra_condicion"
+    },
+    {
+      "tipo": "medida",
+      "subtipo": "mitigacion"
+    },
+    {
+      "tipo": "medida",
+      "subtipo": "reparacion"
+    },
+    {
+      "tipo": "medida",
+      "subtipo": "compensacion"
+    },
+    {
+      "tipo": "seguimiento",
+      "subtipo": "plan_de_seguimiento"
+    },
+    {
+      "tipo": "seguimiento",
+      "subtipo": "informacion_a_la_autoridad"
+    }
+  ]
+}
