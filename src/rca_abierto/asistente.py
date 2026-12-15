@@ -132,7 +132,7 @@ def _elegir_ia(preguntar: Preguntar) -> tuple[str, dict[str, str]]:
     print(_MENU)
     while (ia := _OPCIONES.get(preguntar("Escribe 1, 2, 3 o 4 y presiona Enter: ").strip())) is None:
         print("Escribe solo 1, 2, 3 o 4.")
-    entorno = {n: os.environ.get(n, "") for n in ("RCA_IA_URL", "RCA_IA_MODELO", "RCA_IA_CLAVE")}
+    entorno = {n: os.environ.get(n, "") for n in ("RCA_IA_URL", "RCA_IA_MODELO", "RCA_IA_CLAVE", "RCA_IA_ENCABEZADO")}
     if ia == "api":
         entorno["RCA_IA_URL"] = entorno["RCA_IA_URL"] or preguntar(
             "Dirección de la API (por ejemplo, https://api.openai.com/v1; en Azure, la URL completa que termina "
@@ -147,7 +147,8 @@ def _etiquetar(carpeta: Path, ia: str, entorno: dict[str, str]) -> None:
     with conexiones.conectar(ia, entorno=entorno) as (ejecutor, modelo):
         etiquetas = fase_2.etiquetar(
             carpeta, perfiles.cargar("publico"), modelo=modelo, ejecutor=ejecutor or fase_2.ejecutor_claude_cli,
-            juntar_apartados=ia == "manual")
+            juntar_apartados=ia == "manual",
+            **({"max_caracteres_por_lote": conexiones.LOTE_CHAT} if ia == "manual" else {}))
     print(f"{len(etiquetas.bloques)} bloques; {sum(b.revisar for b in etiquetas.bloques)} para revisar.")
 
 

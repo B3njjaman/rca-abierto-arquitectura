@@ -25,6 +25,7 @@ from . import revision as lectura
 from .etiquetas import exportar as candidatos_firmados
 from .etiquetas.formato import extraer_json
 from .etiquetas.prompt import APERTURA, CIERRE, _limpio, _recortar
+from .ia import LOTE_CHAT
 from .modelo import Ejecutor
 
 COLUMNAS = [
@@ -243,11 +244,11 @@ def _validar_fila(fila: dict, texto: str, areas: list[str]) -> tuple[dict, str |
     return propuesta, None
 
 
-def _lotes(textos: dict[str, str]) -> list[dict[str, str]]:
+def _lotes(textos: dict[str, str], max_caracteres: int = MAX_CARACTERES_POR_LOTE) -> list[dict[str, str]]:
     lotes: list[dict[str, str]] = []
     letras = 0
     for id_, texto in textos.items():
-        if not lotes or len(lotes[-1]) >= MAX_FILAS_POR_LOTE or letras + len(texto) > MAX_CARACTERES_POR_LOTE:
+        if not lotes or len(lotes[-1]) >= MAX_FILAS_POR_LOTE or letras + len(texto) > max_caracteres:
             lotes.append({})
             letras = 0
         lotes[-1][id_] = texto
@@ -306,12 +307,12 @@ def _guardar(ruta: Path, datos: dict) -> None:
 
 
 def _proponer(carpeta: Path, textos: dict[str, str], areas: list[str], modelo: str, ejecutor: Ejecutor,
-              rehacer: bool) -> dict[str, dict]:
+              rehacer: bool, max_caracteres: int = MAX_CARACTERES_POR_LOTE) -> dict[str, dict]:
     clave = _clave(textos, areas)
     propuestas = {} if rehacer else _guardadas(carpeta, clave, textos, areas)
     seguidos = 0
     ultimo_error: ValueError | None = None
-    for lote in _lotes({id_: texto for id_, texto in textos.items() if id_ not in propuestas}):
+    for lote in _lotes({id_: texto for id_, texto in textos.items() if id_ not in propuestas}, max_caracteres):
         try:
             propuestas.update(_consultar_lote(carpeta, lote, areas, modelo, ejecutor))
         except ValueError as error:  # sus filas quedan para una persona o para la próxima corrida
@@ -339,7 +340,9 @@ def generar(carpeta: Path, destino: Path, ficha: dict, *, ejecutor: Ejecutor | N
                          "su autorización no cubre otros servicios")
     textos = {c["id"]: c["texto"] for c in candidatos}
     areas = [" ".join(a.split()) for a in ficha.get("areas", [])]
-    propuestas = _proponer(carpeta, textos, areas, modelo, ejecutor, rehacer) if ejecutor and textos else {}
+    # En el modo chat cada pregunta va más corta: el chat puede tener un límite por mensaje (ver ia.LIMITE_CHAT).
+    tope = LOTE_CHAT if conexion == "manual" else MAX_CARACTERES_POR_LOTE
+    propuestas = _proponer(carpeta, textos, areas, modelo, ejecutor, rehacer, tope) if ejecutor and textos else {}
     filas = [_fila(n, c, ficha, Path(documento.fuente).name, propuestas.get(c["id"]))
              for n, c in enumerate(candidatos, 1)]
 
@@ -367,17 +370,46 @@ def _publicar(destino: Path, salidas: dict) -> None:
         n += 1
         marca = f"{base}-{n}"
     temporales = {nombre: destino / f"{nombre}.tmp" for nombre in salidas}
+    movidos: list[tuple[Path, Path]] = []  # (actual, copia con fecha)
+    puestos: list[Path] = []
     try:
         for nombre, escribir in salidas.items():
             escribir(temporales[nombre])
-        for nombre, temporal in temporales.items():
-            actual = destino / nombre
-            if actual.exists():
-                os.replace(actual, destino / f"matriz_anterior_{marca}{actual.suffix}")
-            os.replace(temporal, actual)
+        # Todo o nada: primero se apartan todos los actuales (un archivo abierto en Excel no se deja mover) y
+        # recién después se ponen los nuevos. Si algo falla, vuelve todo como estaba: nunca quedan mezclados.
+        try:
+            for nombre in salidas:
+                actual = destino / nombre
+                if actual.exists():
+                    copia = destino / f"matriz_anterior_{marca}{actual.suffix}"
+                    os.replace(actual, copia)
+                    movidos.append((actual, copia))
+            for nombre, temporal in temporales.items():
+                os.replace(temporal, destino / nombre)
+                puestos.append(destino / nombre)
+        except BaseException:
+            _deshacer(puestos, movidos)
+            raise
     finally:
         for temporal in temporales.values():
-            temporal.unlink(missing_ok=True)
+            try:
+                temporal.unlink(missing_ok=True)
+            except OSError:  # p. ej. un antivirus lo tiene abierto: no debe tapar el error de verdad
+                pass
+
+
+def _deshacer(puestos: list[Path], movidos: list[tuple[Path, Path]]) -> None:
+    """Saca los archivos nuevos y devuelve los anteriores a su nombre. No tapa el error original."""
+    for nuevo in puestos:
+        try:
+            nuevo.unlink(missing_ok=True)
+        except OSError:
+            pass
+    for actual, copia in reversed(movidos):
+        try:
+            os.replace(copia, actual)
+        except OSError:
+            pass  # la copia con fecha sigue ahí: no se pierde nada
 
 
 def _escribir_csv(filas: list[dict[str, str]], ruta: Path) -> None:

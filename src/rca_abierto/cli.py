@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+import tempfile
 import time
+import traceback
 import webbrowser
 from pathlib import Path
 
@@ -15,6 +18,8 @@ from .lectura import leer
 from .texto import como_texto
 
 
+REGISTRO_DE_ERRORES = "rca-abierto-error.txt"
+MAX_MENSAJE_EN_REGISTRO = 200  # caracteres del mensaje de un error inesperado que quedan en el registro
 _CONEXIONES = ("claude", "api", "manual")
 _AYUDA_IA = ("claude: Claude Code con la sesión de este PC; api: un servicio compatible con OpenAI (variables RCA_IA_URL, "
              "RCA_IA_CLAVE y RCA_IA_MODELO); manual: copias cada pregunta en un chat autorizado y pegas la respuesta")
@@ -177,6 +182,44 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("\nCancelado. Lo que ya estaba guardado sigue ahí.", file=sys.stderr)
+        return 130
+    except Exception:  # noqa: BLE001 - la persona ve una explicación; el detalle técnico queda en un archivo
+        return _error_inesperado()
+
+
+def ruta_del_registro() -> Path:
+    """En la carpeta local del usuario, no en la de trabajo: esa puede ser un repositorio o estar en OneDrive."""
+    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+    return Path(base) / "rca-abierto" / REGISTRO_DE_ERRORES
+
+
+def _error_inesperado() -> int:
+    """Deja en un archivo local dónde falló y muestra solo qué hacer.
+
+    El archivo lleva el tipo de error, las líneas del programa y un mensaje recortado: el mensaje de una
+    excepción puede traer texto del documento, y la persona quizá lo envíe a otra.
+    """
+    tipo, error, rastro = sys.exc_info()
+    nombre = tipo.__name__ if tipo else "Error"
+    mensaje = " ".join(str(error).split())
+    if len(mensaje) > MAX_MENSAJE_EN_REGISTRO:
+        mensaje = mensaje[:MAX_MENSAJE_EN_REGISTRO] + "… (recortado)"
+    detalle = "".join(traceback.format_tb(rastro)) + f"{nombre}: {mensaje}\n"
+    try:
+        ruta = ruta_del_registro()
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        # backslashreplace: un carácter que no se puede escribir (p. ej. un sustituto suelto) no tumba al manejador.
+        with open(ruta, "a", encoding="utf-8", errors="backslashreplace") as archivo:
+            archivo.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')}\n{detalle}\n")
+        donde = f"El detalle técnico quedó en {ruta}."
+    except (OSError, ValueError):
+        donde = "No se pudo guardar el detalle técnico."
+    print(f"Ocurrió un error inesperado ({nombre}). Lo que ya estaba guardado sigue ahí: puedes repetir el paso.\n"
+          f"{donde} Si se repite, envía ese archivo a quien te pasó el programa; antes revisa que no traiga texto "
+          "de documentos que no puedas compartir.", file=sys.stderr)
+    return 3
 
 
 def _ejecutar(args: argparse.Namespace) -> int:
@@ -378,6 +421,7 @@ def _ejecutar_etiquetar(args: argparse.Namespace) -> int:
             args.carpeta, perfil, modelo=modelo, ejecutor=ejecutor or fase_2.ejecutor_claude_cli,
             muestra=args.muestra, semilla=args.semilla, rehacer=args.rehacer,
             juntar_apartados=ia == "manual",  # copiar y pegar una pregunta por apartado no es viable
+            **({"max_caracteres_por_lote": conexiones.LOTE_CHAT} if ia == "manual" else {}),
             al_archivar=lambda ruta: print(f"Las decisiones de la persona se apartaron en {ruta.name}; la revisión empieza de cero."))
     # Solo cifras: con un perfil privado nunca se imprime texto de la planilla ni de un ejemplo.
     uso = etiquetas.parametros["consumo"]
