@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rca-abierto"
-version = "0.1.0"
+version = "0.1.1"
 description = "Compromisos ambientales de una RCA chilena, literales, completos y medibles."
 readme = "README.md"
 license = { text = "MIT" }

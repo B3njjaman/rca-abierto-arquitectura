@@ -9,6 +9,7 @@ error. El puente manual escucha solo en 127.0.0.1 y aplica el mismo patrón de s
 from __future__ import annotations
 
 import http.client
+import itertools
 import json
 import os
 import secrets
@@ -50,12 +51,32 @@ def _url_final(url: str) -> str:
     return urlunsplit((p.scheme, p.netloc, ruta, p.query, ""))
 
 
-def _cabeceras_de_clave(host: str, clave: str) -> dict[str, str]:
+# Cabeceras que se pueden pedir con RCA_IA_ENCABEZADO (en minúsculas) y su nombre exacto.
+_ENCABEZADOS = {"api-key": "api-key", "ocp-apim-subscription-key": "Ocp-Apim-Subscription-Key",
+                "authorization": "Authorization", "bearer": "Authorization"}
+
+
+def _encabezado(pedido: str | None) -> str | None:
+    """El nombre de la cabecera pedida, None si no se pidió, o ValueError si no es una conocida."""
+    pedido = (pedido or "").strip()
+    if not pedido:
+        return None
+    nombre = _ENCABEZADOS.get(pedido.lower())
+    if nombre is None:
+        raise ValueError("RCA_IA_ENCABEZADO debe ser api-key, Ocp-Apim-Subscription-Key o Authorization")
+    return nombre
+
+
+def _cabeceras_de_clave(host: str, clave: str, pedido: str | None = None) -> dict[str, str]:
+    """Azure OpenAI usa api-key; Azure API Management, Ocp-Apim-Subscription-Key; el resto, Bearer."""
     if not clave:
         return {}
-    if host.lower().endswith(".azure.com"):
-        return {"api-key": clave}
-    return {"Authorization": f"Bearer {clave}"}
+    nombre = _encabezado(pedido)
+    if nombre is None:
+        host = host.lower()
+        nombre = ("api-key" if host.endswith(".azure.com") else
+                  "Ocp-Apim-Subscription-Key" if host.endswith(".azure-api.net") else "Authorization")
+    return {nombre: f"Bearer {clave}" if nombre == "Authorization" else clave}
 
 
 def _validar(url: str, clave: str) -> tuple[str, str]:
@@ -104,13 +125,18 @@ def _texto_de(contenido) -> str:
     return ""
 
 
-def ejecutor_api(url: str, clave: str, modelo_api: str, *, limite: float = 180) -> Ejecutor:
-    """Ejecutor para una API compatible con OpenAI chat completions. Ignora el modelo y el esfuerzo del Ejecutor."""
+def ejecutor_api(url: str, clave: str, modelo_api: str, *, limite: float = 180,
+                 encabezado: str | None = None) -> Ejecutor:
+    """Ejecutor para una API compatible con OpenAI chat completions. Ignora el modelo y el esfuerzo del Ejecutor.
+
+    `encabezado` elige la cabecera de la clave (api-key, Ocp-Apim-Subscription-Key o Authorization); sin él se
+    deduce del host.
+    """
     destino, host = _validar(url, clave)
     if not (modelo_api or "").strip():
         raise ValueError("falta el nombre del modelo de la IA")
     cabeceras = {"Content-Type": "application/json", "Accept": "application/json",
-                 **_cabeceras_de_clave(host, clave)}
+                 **_cabeceras_de_clave(host, clave, encabezado)}
     abridor = _abridor(_es_local(host))
 
     def ejecutor(sistema: str, prompt: str, modelo: str, esfuerzo: str) -> dict:
@@ -200,19 +226,69 @@ def configuracion_api(entorno: Mapping[str, str] | None = None) -> tuple[str, st
     return url, clave, modelo
 
 
+AVISO_CADA_SEGUNDOS = 30
+LIMPIEZA_SEGUNDOS = 10  # tras Ctrl+C, lo que se espera a que la llamada en curso limpie lo suyo
+
+
+def con_avisos(ejecutor: Ejecutor, *, limpieza: float = LIMPIEZA_SEGUNDOS) -> Ejecutor:
+    """Anuncia cada pregunta y, si la respuesta tarda, avisa cada tanto que sigue esperando.
+
+    La llamada corre en un hilo aparte y aquí se espera en turnos cortos: en Windows, una lectura de red
+    bloqueada no deja pasar Ctrl+C hasta que termina, y la espera puede ser de varios minutos. Tras Ctrl+C se
+    esperan hasta `limpieza` segundos a que la llamada limpie lo suyo; con 0 se sale al instante.
+    """
+    contador = itertools.count(1)
+
+    def envuelto(sistema: str, prompt: str, modelo: str, esfuerzo: str) -> dict:
+        numero, inicio = next(contador), time.monotonic()
+        print(f"  Pregunta {numero} a la IA…", flush=True)
+        resultado: dict = {}
+        listo = threading.Event()
+
+        def llamar() -> None:
+            try:
+                resultado["ok"] = ejecutor(sistema, prompt, modelo, esfuerzo)
+            except BaseException as error:  # noqa: BLE001 - se vuelve a lanzar en el hilo que espera
+                resultado["error"] = error
+            finally:
+                listo.set()
+
+        threading.Thread(target=llamar, daemon=True).start()
+        siguiente = inicio + AVISO_CADA_SEGUNDOS
+        try:
+            while not listo.wait(0.2):
+                if time.monotonic() >= siguiente:
+                    print(f"  …sigue esperando la respuesta ({time.monotonic() - inicio:.0f} s)", flush=True)
+                    siguiente += AVISO_CADA_SEGUNDOS
+        except KeyboardInterrupt:
+            # El CLI de claude también recibe Ctrl+C y termina: se le da un momento para que borre su carpeta
+            # temporal (lleva las instrucciones) antes de que el proceso salga y corte el hilo.
+            if limpieza > 0:
+                listo.wait(limpieza)
+            raise
+        if "error" in resultado:
+            raise resultado["error"]
+        return resultado["ok"]
+
+    return envuelto
+
+
 @contextmanager
 def conectar(ia: str, modelo: str = MODELO_POR_DEFECTO, *, entorno: Mapping[str, str] | None = None):
     """(ejecutor, modelo que queda anotado) para «claude», «api» o «manual»; (None, None) para «no»."""
     from .etiquetas import etiquetar as fase_2
 
-    if ia == "manual":
+    if ia == "manual":  # la página del puente ya muestra en qué va
         with PuenteManual() as puente:
             yield puente.ejecutor, "manual"
     elif ia == "api":
         url, clave, modelo_api = configuracion_api(entorno)
-        yield ejecutor_api(url, clave, modelo_api), modelo_api
+        env = os.environ if entorno is None else entorno
+        # Una llamada HTTP no deja archivos que limpiar: Ctrl+C sale al instante aunque la API siga colgada.
+        yield con_avisos(ejecutor_api(url, clave, modelo_api, encabezado=env.get("RCA_IA_ENCABEZADO")),
+                         limpieza=0), modelo_api
     elif ia == "claude":
-        yield fase_2.ejecutor_claude_cli, modelo
+        yield con_avisos(fase_2.ejecutor_claude_cli), modelo
     elif ia == "no":
         yield None, None
     else:
@@ -221,7 +297,14 @@ def conectar(ia: str, modelo: str = MODELO_POR_DEFECTO, *, entorno: Mapping[str,
 
 # --- puente manual -------------------------------------------------------------------------------------------------
 
-_SEPARADOR = "\n\n---\n\n"
+# Microsoft documenta 18.000 caracteres por mensaje en Copilot (en 2024 se reportaron 16.000); el límite cambia
+# sin aviso y otros chats aceptan menos.
+# Por eso las instrucciones van una sola vez por chat y cada pregunta lleva solo sus bloques.
+LIMITE_CHAT = 15000  # caracteres por mensaje que se buscan en el modo chat
+LOTE_CHAT = 9000  # caracteres de texto del documento por pregunta en el modo chat
+_INTRO_INSTRUCCIONES = ("Instrucciones para todo este chat. Léelas y responde solo «Listo». En los mensajes siguientes "
+                        "te enviaré las preguntas: responde cada una siguiendo estas instrucciones.\n\n")
+_INTRO_PREGUNTA = "Responde siguiendo las instrucciones que te di al comienzo de este chat.\n\n"
 
 _PAGINA = """<!doctype html>
 <html lang="es">
@@ -259,12 +342,18 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--acento);
 <section id="espera" aria-live="polite"><p id="textoEspera">Esperando la siguiente pregunta…</p></section>
 <section id="panel" hidden>
 <h2 id="titulo">Pregunta</h2>
+<p id="pasoChat" class="aviso">Abre un chat nuevo en tu IA autorizada. Copia las instrucciones, pégalas, envíalas y espera que responda; después sigue con la pregunta.</p>
+<details id="bloqueInstr">
+<summary>Instrucciones. ¿Abriste un chat nuevo? Pégalas primero</summary>
+<label for="instrucciones">Instrucciones para la IA <span id="largoInstr"></span></label>
+<textarea id="instrucciones" readonly></textarea>
+<div class="fila"><button type="button" id="copiarInstr" class="sec">Copiar instrucciones</button></div>
+</details>
 <ol>
-<li>Pulsa «Copiar pregunta».</li>
-<li>Pégala en tu chat de IA autorizado y espera su respuesta.</li>
-<li>Copia la respuesta, pégala aquí abajo y pulsa «Enviar respuesta».</li>
+<li>Pulsa «Copiar pregunta», pégala en el mismo chat y espera su respuesta.</li>
+<li>Copia la respuesta completa, pégala aquí abajo y pulsa «Enviar respuesta».</li>
 </ol>
-<label for="pregunta">Pregunta para la IA</label>
+<label for="pregunta">Pregunta para la IA <span id="largoPreg"></span></label>
 <textarea id="pregunta" readonly></textarea>
 <div class="fila"><button type="button" id="copiar" class="sec">Copiar pregunta</button></div>
 <label for="respuesta">Respuesta de la IA</label>
@@ -289,7 +378,13 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--acento);
       if (e.pregunta !== null && e.numero !== mostrada) {
         mostrada = e.numero;
         $("titulo").textContent = "Pregunta " + e.numero;
+        limite = e.limite || 0;
         $("pregunta").value = e.pregunta;
+        $("instrucciones").value = e.instrucciones || "";
+        $("largoPreg").textContent = largo(e.pregunta);
+        $("largoInstr").textContent = largo(e.instrucciones || "");
+        $("pasoChat").hidden = !e.nuevo_chat;
+        $("bloqueInstr").open = !!e.nuevo_chat;
         $("respuesta").value = borradores[e.numero] || "";
         esperando = false; aviso(""); ver(true);
       } else if (e.pregunta === null && !esperando) {
@@ -297,27 +392,39 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--acento);
       }
     } catch (x) { aviso("El proceso terminó o se cortó: vuelve a la ventana de comandos."); }
   }
-  $("respuesta").addEventListener("input", function () { borradores[mostrada] = $("respuesta").value; });
-  $("copiar").addEventListener("click", async function () {
-    var area = $("pregunta");
-    try { await navigator.clipboard.writeText(area.value); aviso("Pregunta copiada."); }
+  var limite = 0;
+  function largo(t) {
+    var n = "(" + t.length.toLocaleString("es-CL") + " caracteres)";
+    return limite && t.length > limite ? n + " · más largo de lo que aceptan algunos chats" : n;
+  }
+  async function copiar(id, listo) {
+    var area = $(id);
+    try { await navigator.clipboard.writeText(area.value); aviso(listo); }
     catch (x) {
       area.focus(); area.select();
       var ok = false; try { ok = document.execCommand("copy"); } catch (y) {}
-      aviso(ok ? "Pregunta copiada." : "Quedó seleccionada: cópiala con Ctrl+C.");
+      aviso(ok ? listo : "Quedó seleccionado: cópialo con Ctrl+C.");
     }
-  });
+  }
+  $("respuesta").addEventListener("input", function () { borradores[mostrada] = $("respuesta").value; });
+  $("copiar").addEventListener("click", function () { copiar("pregunta", "Pregunta copiada."); });
+  $("copiarInstr").addEventListener("click", function () { copiar("instrucciones", "Instrucciones copiadas."); });
   $("enviar").addEventListener("click", async function () {
     var texto = $("respuesta").value;
     if (!texto.trim()) { aviso("Pega primero la respuesta de la IA."); $("respuesta").focus(); return; }
     $("enviar").disabled = true;
+    var enviada = mostrada;  // si la siguiente pregunta llega antes que esta respuesta, no se oculta
     try {
       var r = await fetch("/respuesta?t=" + encodeURIComponent(token), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ numero: mostrada, respuesta: texto }) });
+        body: JSON.stringify({ numero: enviada, respuesta: texto }) });
       if (r.ok) {
-        delete borradores[mostrada]; $("respuesta").value = "";
-        esperando = true; $("textoEspera").textContent = "Esperando la siguiente pregunta…"; ver(false); aviso("Respuesta enviada.");
+        delete borradores[enviada];
+        if (mostrada === enviada) {
+          $("respuesta").value = "";
+          esperando = true; $("textoEspera").textContent = "Esperando la siguiente pregunta…"; ver(false);
+        }
+        aviso("Respuesta enviada.");
       } else if (r.status === 409) { aviso("Esa pregunta ya no está vigente; espera la siguiente."); }
       else if (r.status === 400) { aviso("La respuesta está vacía o es inválida."); }
       else { aviso("No se pudo enviar (" + r.status + "). Tu texto sigue aquí."); }
@@ -430,6 +537,9 @@ class PuenteManual:
         self._serie = threading.Lock()  # una pregunta a la vez
         self._numero = 0
         self._pregunta: str | None = None
+        self._instrucciones: str | None = None
+        self._nuevo_chat = True
+        self._ultimo_sistema: str | None = None
         self._respuesta: str | None = None
         self._cerrado = True
         self._anunciado = False
@@ -463,7 +573,10 @@ class PuenteManual:
 
     def _estado(self) -> dict:
         with self._cond:
-            return {"numero": self._numero, "pregunta": self._pregunta, "cerrado": self._cerrado}
+            vigente = self._pregunta is not None
+            return {"numero": self._numero, "pregunta": self._pregunta, "cerrado": self._cerrado,
+                    "instrucciones": self._instrucciones if vigente else None,
+                    "nuevo_chat": self._nuevo_chat if vigente else False, "limite": LIMITE_CHAT}
 
     def _recibir(self, numero: int, texto: str) -> bool:
         with self._cond:
@@ -486,7 +599,11 @@ class PuenteManual:
                 if self._cerrado:
                     raise ValueError("el puente manual se cerró antes de recibir la respuesta")
                 self._numero += 1
-                self._respuesta, self._pregunta = None, sistema + _SEPARADOR + prompt
+                # Las instrucciones se pegan una vez por chat; si cambian (otra fase), hace falta un chat nuevo.
+                self._nuevo_chat = sistema != self._ultimo_sistema
+                self._ultimo_sistema = sistema
+                self._instrucciones = _INTRO_INSTRUCCIONES + sistema
+                self._respuesta, self._pregunta = None, _INTRO_PREGUNTA + prompt
             if not self._anunciado:
                 self._anunciado = True
                 print(f"Puente manual: abre {self.url} en tu navegador y sigue los pasos de la página.", flush=True)

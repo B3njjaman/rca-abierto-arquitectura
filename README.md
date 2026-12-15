@@ -25,8 +25,8 @@ Para Windows de 64 bits. Python viene incluido y no necesitas permisos de admini
 2. Haz clic derecho en el ZIP, elige **Extraer todo…** y usa una carpeta corta, como `Documentos\rca`. No lo abras desde dentro del ZIP.
 3. En la carpeta extraída, haz doble clic en **`iniciar.bat`**.
 4. Arrastra el PDF a la ventana y presiona Enter. Para probar, usa `ejemplos\rca_ejemplo.pdf`.
-5. En el navegador, revisa las páginas y firma la lectura. Después vuelve a la ventana y presiona Enter.
-6. [Elige la IA](#qué-ia-usar), revisa las etiquetas en el navegador y firma. Lee antes el aviso de abajo.
+5. Se abre el revisor en el navegador. Decide las dudas y recorre cada página con **Revisada y siguiente**. Después abre **Cierre** (arriba a la derecha), presiona **Aplicar decisiones**, escribe tu nombre y presiona **Aprobar lectura**. Vuelve a la ventana y presiona Enter.
+6. [Elige la IA](#qué-ia-usar). En el modo **Etiquetas** del revisor, decide los bloques pendientes y recorre también los demás (lee antes el aviso de abajo). Firma en **Cierre** con **Firmar etiquetas** y vuelve a la ventana.
 7. Si tienes la [ficha del proyecto](#la-ficha-del-proyecto), arrástrala. Se abre el Excel.
 
 > **Revisa también los «no».** Con IA, el revisor te pide decidir las dudas, las respuestas poco seguras y una muestra. Lo demás se acepta con tu firma. Si la IA dice «no» por error en un bloque que no te pidió revisar, esa exigencia **no llega a la matriz**. Antes de firmar, recorre todos los bloques.
@@ -41,11 +41,11 @@ Puedes cerrar la ventana cuando quieras. Para seguir, abre `iniciar.bat`, arrast
 | **Cómo funciona** | Copias cada pregunta en el chat y pegas la respuesta | Automático | Automático | Decides y completas todo a mano |
 | **Qué recibe la IA** | El texto del PDF y la lista de áreas | Lo mismo | Lo mismo | Nada |
 
-**El chat no necesita instalación ni clave.** Junta varios apartados por pregunta para que copies menos veces: una RCA de unos 700 bloques pide unas 20 preguntas para etiquetar (de hasta unos 23.000 caracteres), más una por cada 12 exigencias para la matriz, aproximadamente. El programa revisa cada respuesta y, si algo no sirve, te da una nueva pregunta con la corrección.
+**El chat no necesita instalación ni clave.** Se abre una página en tu navegador que te guía. Al empezar te pide abrir un chat nuevo y pegar primero las instrucciones; después pegas cada pregunta en ese mismo chat y devuelves la respuesta a la página. Si abres otro chat, vuelve a pegar las instrucciones: siempre están en la página. Usa un chat por documento. Con una RCA de 33 páginas, las instrucciones tienen unos 11.000 caracteres y la pregunta más larga, unos 12.000. Un reintento con correcciones o un bloque muy largo puede pasar de 15.000: la página muestra el largo de cada mensaje y avisa cuando pasa de esa cifra. Microsoft documenta un límite de 18.000 caracteres por mensaje en Copilot, pero cambia sin aviso y otros chats aceptan menos. No se ha probado en Copilot. Junta varios apartados por pregunta para que copies menos veces: una RCA de unos 700 bloques pide unas 20 preguntas para etiquetar, más una por cada 10 o 12 exigencias para la matriz. El programa revisa cada respuesta y, si algo no sirve, te da una nueva pregunta con la corrección.
 
-La API puede ser de cualquier servicio que autorice tu organización. La clave se escribe sin mostrarse y no se guarda. Para usarla con los comandos, define las variables `RCA_IA_URL`, `RCA_IA_MODELO` y `RCA_IA_CLAVE`. Para Azure OpenAI, usa la URL completa, que termina en `/chat/completions?api-version=…`. La conexión por API solo se ha probado con un servidor de prueba: antes de usarla con una RCA, pruébala con el PDF de ejemplo.
+La API puede ser de cualquier servicio que autorice tu organización. La clave se escribe sin mostrarse y no se guarda. Para usarla con los comandos, define las variables `RCA_IA_URL`, `RCA_IA_MODELO` y `RCA_IA_CLAVE`. Para Azure OpenAI, usa la URL completa, que termina en `/chat/completions?api-version=…`. La clave va en la cabecera `api-key` si la dirección termina en `azure.com`, en `Ocp-Apim-Subscription-Key` si termina en `azure-api.net` (Azure API Management) y como `Authorization: Bearer` en las demás. Si tu organización usa otra, define `RCA_IA_ENCABEZADO` con `api-key`, `Ocp-Apim-Subscription-Key` o `Authorization` antes de abrir `iniciar.bat`. Mientras espera cada respuesta, la ventana muestra en qué pregunta va y avisa cada 30 segundos si la IA sigue trabajando. La conexión por API solo se ha probado con un servidor de prueba: antes de usarla con una RCA, pruébala con el PDF de ejemplo.
 
-Usa solo una IA que tu organización autorice para ese documento. La calidad depende del modelo. El flujo completo se probó con el PDF de ejemplo de dos formas: con Claude Code y con la página para copiar y pegar, con un programa que enviaba las preguntas a Claude y pegaba las respuestas. No se ha probado en otros chats. Tampoco se ha medido cuánto acierta con RCAs reales en ninguna de estas opciones.
+Usa solo una IA que tu organización autorice para ese documento. La calidad depende del modelo. El flujo completo se probó con el PDF de ejemplo de dos formas: con Claude Code y con la página para copiar y pegar, con un programa que enviaba las preguntas a Claude y pegaba las respuestas. Con una RCA de 33 páginas, la página para copiar y pegar se probó en un chat de Claude que conserva la conversación: 19 preguntas para etiquetar y 23 para la matriz, y todas las filas salieron con propuesta de la IA. No se ha probado en otros chats. Tampoco se ha medido cuánto acierta con RCAs reales en ninguna de estas opciones.
 
 ## La matriz
 
@@ -67,7 +67,7 @@ El Excel tiene 31 columnas y 4 de control. Cada fila es un bloque que la persona
 
 También se crean `matriz.csv` y `matriz.json` con las mismas filas. En el CSV, los textos que parecen fórmulas (los que empiezan con `=`, `+`, `-` o `@`) llevan un apóstrofo delante.
 
-**Si repites la matriz, no se pierde lo que ya completaste:** la versión anterior queda al lado, como `matriz_anterior_<fecha>.xlsx`. La matriz nueva parte desde cero y no copia tus cambios.
+**Si repites la matriz, no se pierde lo que ya completaste:** la versión anterior queda al lado, como `matriz_anterior_<fecha>.xlsx`. La matriz nueva parte desde cero y no copia tus cambios. Si alguno de los archivos está abierto en Excel, no se cambia ninguno: ciérralo y repite el paso.
 
 ## La ficha del proyecto
 
@@ -157,11 +157,14 @@ El asistente hace estos pasos por ti. Para hacerlos por separado, abre PowerShel
 | Error de conexión, proxy o certificado al usar `instalar.bat` | Usa el ZIP portable o pide a TI acceso a `pypi.org` y `files.pythonhosted.org`. |
 | No se encontró el comando `claude` | Instala Claude Code o elige otra IA. |
 | La API responde 401, 403 o 404 | Revisa la clave y sus permisos. Si es 404, revisa la dirección y el nombre del modelo. |
-| El chat no acepta una pregunta tan larga | Pueden pasar de 20.000 caracteres. Pega la pregunta en el Bloc de notas, guárdala como `.txt` y adjúntala en el chat con este mensaje: «Sigue las instrucciones del archivo y responde solo con el JSON». |
+| El chat no acepta un mensaje tan largo | La página muestra cuántos caracteres tiene cada uno. Si tu chat acepta menos, pega el texto en el Bloc de notas, guárdalo como `.txt` y adjúntalo en el chat con este mensaje: «Sigue lo que dice el archivo». |
+| La IA responde algo que no es JSON o no sigue el formato | Probablemente el chat perdió las instrucciones. Abre un chat nuevo, pega las instrucciones y después la pregunta. |
 | El chat corta una respuesta larga | Pégala igual: el programa vuelve a pedir lo que falta. |
 | Hay páginas sin texto | El PDF está escaneado: pásalo primero por OCR. |
 | No deja firmar | El mensaje dice qué falta. Vuelve al revisor y complétalo. |
-| No se pudo escribir la matriz | Cierra `matriz.xlsx` en Excel y repite el último paso. Las respuestas de la IA ya están guardadas. |
+| No se pudo escribir la matriz | Cierra `matriz.xlsx` y `matriz.csv` en Excel y repite el último paso. Las respuestas de la IA ya están guardadas. |
+| La ventana dice «sigue esperando la respuesta» | La IA está trabajando. Con la API, cada pregunta puede tardar hasta 3 minutos; con Claude Code, hasta 2. |
+| «Ocurrió un error inesperado» | Repite el paso: lo avanzado queda guardado. Si se repite, envía a quien te pasó el programa el archivo `rca-abierto-error.txt`; la ventana dice dónde quedó. Antes revisa que no traiga datos que no puedas compartir. |
 
 ## Arquitectura
 
